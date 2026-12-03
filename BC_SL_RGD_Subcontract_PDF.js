@@ -152,6 +152,7 @@ define(['N/render', 'N/search', 'N/record', 'N/file'],
                 vendorName: '', vendorAddr1: '', vendorAddr2: '', vendorCity: '', vendorState: '', vendorZip: '',
                 contractNo: '',
                 poWriter: '',
+                shipToAddress: '',
                 poOriginalAmount: 0,
                 poCurrentAmount: 0,
                 lines: []
@@ -250,9 +251,14 @@ define(['N/render', 'N/search', 'N/record', 'N/file'],
                     var po = search.lookupFields({
                         type: search.Type.PURCHASE_ORDER,
                         id: relatedPo,
-                        columns: ['total']
+                        columns: ['total', 'shipaddress']
                     });
                     data.poCurrentAmount = Math.abs(Number(po.total || 0));
+                    data.shipToAddress = String(po.shipaddress || '')
+                        .split(/\r?\n/)
+                        .map(function (line) { return line.trim(); })
+                        .filter(Boolean)
+                        .join('\n');
                 } catch (e) {
                     log.error('buildImportData - PO', e);
                 }
