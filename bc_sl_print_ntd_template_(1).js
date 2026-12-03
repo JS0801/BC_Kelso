@@ -30,14 +30,14 @@ define(['N/render', 'N/search', 'N/log'], (render, search, log) => {
             //     id: recId,
             //     columns: ['customform']
             // });
-            const formId = 387;
+            const formId = 338;
 
             const options = {
                 entityId: Number(recId),
                 printMode: render.PrintMode.PDF,
                 inCustLocale: true
             };
-          //  if (formId) options.formId = Number(formId);
+            if (formId) options.formId = Number(formId);
 
             const pdfFile = render.transaction(options);
             response.writeFile({ file: pdfFile, isInline: true });
