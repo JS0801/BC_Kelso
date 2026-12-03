@@ -30,7 +30,7 @@ define(['N/render', 'N/search', 'N/log'], (render, search, log) => {
             //     id: recId,
             //     columns: ['customform']
             // });
-            const formId = 338;
+            const formId = 387;
 
             const options = {
                 entityId: Number(recId),
