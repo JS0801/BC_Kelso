@@ -99,10 +99,7 @@
     <tr>
       <td style="width: 20pt;">To:</td>
       <td style="line-height: 115%;">
-        ${(d.vendorName!"")?html}<br/>
-        ${(d.vendorAddr1!"")?html}<br/>
-        <#if (d.vendorAddr2!"")?has_content>${d.vendorAddr2?html}<br/></#if>
-        ${(d.vendorCity!"")?html}, ${(d.vendorState!"")?html} ${(d.vendorZip!"")?html}
+                <#if (d.vendorName!"")?trim?has_content>${(d.vendorName!"")?trim?html}<br/></#if><#if (d.vendorAddr1!"")?trim?has_content>${(d.vendorAddr1!"")?trim?html}<br/></#if><#if (d.vendorAddr2!"")?trim?has_content>${(d.vendorAddr2!"")?trim?html}<br/></#if>${(d.vendorCity!"")?trim?html}, ${(d.vendorState!"")?trim?html} ${(d.vendorZip!"")?trim?html}
       </td>
     </tr>
   </table>
