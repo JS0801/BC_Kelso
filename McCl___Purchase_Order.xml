@@ -64,7 +64,7 @@
     table { font-size: 11pt; table-layout: fixed; }
     td { padding: 2pt 4pt; vertical-align: top; }
     .grid { border-collapse: collapse; }
-    .grid th { background-color: #ffc000; border: 0.5pt solid #000; padding: 4pt; font-weight: bold; text-align: center; vertical-align: middle; }
+    .grid th { font-size: 9pt; background-color: #ffc000; border: 0.5pt solid #000; padding: 4pt; font-weight: bold; text-align: center; vertical-align: middle; }
     .grid td { border: 0.5pt solid #000; }
     .side { background-color: #ffc000; font-size: 9pt; }
     .totals td { padding: 2pt 4pt; }
