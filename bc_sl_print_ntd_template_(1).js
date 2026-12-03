@@ -52,16 +52,16 @@ const subsidiaryId = poRecord.getValue({
     fieldId: 'subsidiary'
 });
 
-if (subsidiaryId) {
-    renderer.addRecord({
-        templateName: 'subsidiary',
-        record: record.load({
-            type: record.Type.SUBSIDIARY,
-            id: Number(subsidiaryId),
-            isDynamic: false
-        })
-    });
-}
+// if (subsidiaryId) {
+//     renderer.addRecord({
+//         templateName: 'subsidiary',
+//         record: record.load({
+//             type: record.Type.SUBSIDIARY,
+//             id: Number(subsidiaryId),
+//             isDynamic: false
+//         })
+//     });
+// }
 
 const pdfFile = renderer.renderAsPdf();
 
