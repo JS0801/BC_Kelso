@@ -39,7 +39,7 @@ const poRecord = record.load({
 const renderer = render.create();
 
 renderer.setTemplateByScriptId({
-    scriptId: 'custtmpl_677_6962009_651'
+    scriptId: 'CUSTTMPL_677_6962009_651'
 });
 
 renderer.addRecord({
