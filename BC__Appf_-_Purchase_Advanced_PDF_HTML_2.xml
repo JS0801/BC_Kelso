@@ -1434,7 +1434,7 @@ font-family: sans-serif;
         <td width="62%" vertical-align="top">
             <table class="ntd-wrap" style="width: 100%;">
                 <tr>
-                    <td width="22%" vertical-align="top" style="font-weight: bold; font-size: 8.5pt; background-color: ${ntdGrid}; border: 0.75px solid ${ntdGrid}; padding: 1px 3px;">PO WRITER1</td>
+                    <td width="22%" vertical-align="top" style="font-weight: bold; font-size: 8.5pt; background-color: ${ntdGrid}; border: 0.75px solid ${ntdGrid}; padding: 1px 3px;">PO WRITER</td>
                     <td width="78%" style="padding: 0px 6px;">&nbsp;</td>
                 </tr>
             </table>
