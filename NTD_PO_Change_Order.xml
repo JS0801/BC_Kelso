@@ -161,12 +161,14 @@
       <td class="leader"></td>
       <td align="right" style="padding-top: 6pt;">${newPoSum?string(nf)}</td>
     </tr>
+ <#if showSignatures>
     <tr>
       <td class="b" colspan="3" style="padding-top: 6pt;">
         The Contract Time will be&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
         by&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; days.
       </td>
     </tr>
+</#if>
   </table>
 
 <#if showSignatures>
