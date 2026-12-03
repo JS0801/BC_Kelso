@@ -1,0 +1,1551 @@
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<pdf>
+<#-- =====================================================================
+     NTD MECHANICAL (Subsidiary id: 40) – helper + header-level values
+     ===================================================================== -->
+<#function toNum v>
+    <#if !v?has_content><#return 0></#if>
+    <#local raw = v?string>
+    <#local s = raw?replace("[^0-9.\\-]", "", "r")>
+    <#if !s?has_content || s == "-" || s == "."><#return 0></#if>
+    <#local n = s?number>
+    <#if raw?contains("(")><#local n = -n></#if>
+    <#return n>
+</#function>
+
+<#-- NTD grid color: header/label backgrounds AND all cell borders use this one value.
+     Assigned globally because the shared <style> block references it. -->
+<#assign ntdGrid = "#e6e6e6">
+
+<#if subsidiary.id == "40">
+    <#-- ---------- NTD SETTINGS ---------- -->
+    <#-- PO Writer signature: URL is written directly in the <img> tag in the body (search "PO WRITER").
+         File 604696 must be "Available Without Login" in the File Cabinet. -->
+
+    <#-- SHIP TO: the Ship-To Suitelet loads this PO by internal id, reads the FIRST item line's
+         cseg_bc_project, finds the first customrecord_bc_project_address (lowest internal id)
+         and returns custrecord_bc_address_address. Falls back to the PO ship-to address. -->
+    <#-- Suitelet EXTERNAL URL, ending at &ns-at=...  (the template appends &poid=<id>) -->
+    <#assign ntdShipToSuiteletUrl = "https://6962009-sb2.extforms.netsuite.com/app/site/hosting/scriptlet.nl?script=5274&deploy=1&compid=6962009_SB2&ns-at=AAEJ7tMQ3SJiAZNNYcb9lb0ht0t5WlXTfWLXAtPi-iX9EYsNeJ4">
+    <#-- PO internal id as plain digits (no locale commas) -->
+    <#assign ntdPoId = ''>
+    <#if record.id?has_content>
+        <#assign ntdPoId = (record.id?is_number)?then(record.id?c, record.id?string)?replace("[^0-9]", "", "r")>
+    </#if>
+
+    <#-- JOB #: header project number, fallback to first line project text before "-" -->
+    <#assign ntdJobNo = ''>
+    <#attempt>
+        <#if record.cseg_bc_project?has_content && record.cseg_bc_project.custrecord_bc_proj_number?has_content>
+            <#assign ntdJobNo = record.cseg_bc_project.custrecord_bc_proj_number>
+        </#if>
+    <#recover>
+        <#assign ntdJobNo = ''>
+    </#attempt>
+    <#if !ntdJobNo?has_content && record.item?has_content>
+        <#list record.item as item>
+            <#if !ntdJobNo?has_content && item.cseg_bc_project?has_content>
+                <#assign ntdProjTxt = item.cseg_bc_project?string>
+                <#if ntdProjTxt?contains("-")>
+                    <#assign ntdJobNo = ntdProjTxt?keep_before("-")?trim>
+                <#else>
+                    <#assign ntdJobNo = ntdProjTxt?trim>
+                </#if>
+            </#if>
+        </#list>
+    </#if>
+
+    <#-- PO WRITER -->
+    <#assign ntdCreatedBy = record.employee!''>
+    <#if ntdCreatedBy?has_content && ntdCreatedBy?contains('-')>
+        <#assign ntdPoWriter = ntdCreatedBy?keep_before('-')?trim>
+    <#else>
+        <#assign ntdPoWriter = ntdCreatedBy>
+    </#if>
+
+    <#-- TAX -->
+    <#assign ntdTaxAmt = 0>
+    <#if record.taxtotal?has_content>
+        <#assign ntdTaxAmt = toNum(record.taxtotal)>
+    </#if>
+</#if>
+    <head>
+        <link name="verdana" type="font" subtype="opentype" src="${nsfont.verdana}" src-bold="${nsfont.verdana_bold}" bytes="2"></link>
+        <macrolist>
+            <macro id="nlheader">
+              <!-- Premier Electrical Subsidiary (id: 15) -->
+              <#if subsidiary.id == "37">
+                <table class="pe-header" style="width: 100%;">
+                  <tr>
+                    <td width="60%">
+                      <#if subsidiary.logo?length != 0>
+                        <img src="${subsidiary.logo@url}" style="float: left; margin: 7px; width: 60%; height: 60%;"/>
+                      </#if>
+                    </td>
+                    <td width="40%">
+                      <span class="subsidiaryname"><strong>Premier Electric</strong></span>
+                      <span class="nameandaddress">${subsidiary.mainaddress_text?replace("Premier Electric", "")}</span><br />
+                      <span class="nameandaddress">${record.subsidiary.url}</span>
+                    </td>
+                  </tr>
+                </table>
+                
+                <!-- RGD Subsidiary (id: 15) -->
+                <#elseif subsidiary.id == "15">
+                <#assign projId = ''>
+                <#assign projectName = ''>
+                <#if record.item?has_content>
+                <#list record.item as item>
+                <#if item.cseg_bc_project?has_content>
+                <#assign projId = item.cseg_bc_project.internalid>
+                <#assign projectName = item.cseg_bc_project>
+            </#if>
+        </#list>
+    </#if>
+    <table class="header-rgd">
+        <tr>
+            <td rowspan="2" colspan="2" vertical-align="middle"><img src="${subsidiary.pagelogo@url}" vertical-align="top" height="65%" width="65%"/></td>
+            <td rowspan="2" colspan="7" vertical-align="middle"><b>${subsidiary.legalname}<br/>${subsidiary.addr1} ${subsidiary.addr2}<br/>${subsidiary.city} ${subsidiary.state} ${subsidiary.zip}<br/>Phone: ${subsidiary.addrphone}</b></td>
+            <td colspan="4" align="right"><span style="font-size: 20pt"><b>Purchase Order</b></span></td>
+        </tr>
+        <tr>
+            <td colspan="4" align="right"><b>PO #: ${record.tranid}</b></td>
+        </tr>
+        <tr>
+            <td colspan="11" align="right"><b>Job: ${projectName}</b></td>
+            <td colspan="2" align="right"><b>Page <u><pagenumber/></u></b></td>
+        </tr>
+    </table>
+    <#elseif subsidiary.id == "13">
+    <!-- Mullins Subsidiary (id: 13) -->
+    <table><tr><td></td></tr></table>  <!-- NO HEADER -->
+    <#elseif subsidiary.id == "17" || subsidiary.id == "18" || subsidiary.id == "28">
+    <!--RMR Subsidiaries (id: 17,18,28) -->
+    <table border="1px">
+        <tr>
+            <td font-size="18px">
+                <b>RMR Mechanical, LLC.</b>
+            </td>
+            <td>
+                <!-- LOGO HERE -->
+            </td>
+            <td align="right">
+                Page <pagenumber/>
+            </td>
+        </tr>
+        <tr>
+            <td colspan="3" font-size="11pt">
+                <b><u>Purchase Order</u></b>
+            </td>
+        </tr>
+    </table>  <!-- NO HEADER -->
+    <#elseif subsidiary.id == "40">
+    <!-- ===================== NTD Mechanical Subsidiary (id: 40) HEADER ===================== -->
+    <table class="ntd-wrap" style="width: 100%;">
+        <tr>
+            <td width="32%" rowspan="2" vertical-align="middle">
+                <#if subsidiary.logo?length != 0>
+                    <img src="${subsidiary.pagelogo@url}" style="width: 160px; height: 110px;" />
+                <#elseif companyInformation.logoUrl?length != 0>
+                    <img src="${companyInformation.logoUrl}" style="width: 160px; height: 110px;" />
+                </#if>
+            </td>
+            <td width="36%" align="center" vertical-align="top">
+                <p align="center" style="font-size: 18pt; font-weight: bold; margin: 0px;">PURCHASE ORDER</p>
+            </td>
+            <td width="32%">&nbsp;</td>
+        </tr>
+        <tr>
+            <td align="center" vertical-align="top">
+                <p align="center" style="font-size: 7pt; font-weight: bold; line-height: 150%; margin: 0px;">
+                    ${subsidiary.addr1} ${subsidiary.addr2}, ${subsidiary.city} ${subsidiary.state} ${subsidiary.zip}<br />
+                    Office: ${subsidiary.addrphone}<br />
+                    TACLA65973C / M40800
+                </p>
+            </td>
+            <td align="right" vertical-align="top">
+                <table class="ntd-info" style="width: 100%;">
+                    <tr><td class="lbl" width="35%">DATE:</td><td class="val" width="65%">${record.trandate}</td></tr>
+                    <tr><td class="lbl">PO #</td><td class="val">${record.tranid}</td></tr>
+                    <tr><td class="lbl">JOB #</td><td class="val">${ntdJobNo}</td></tr>
+                    <tr><td class="lbl">SHIP VIA</td><td class="val">${record.custbody_bc_via}</td></tr>
+                    <tr><td class="lbl">DEL DATE:</td><td class="val">${record.duedate}</td></tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <table class="ntd-wrap" style="width: 100%; margin-top: 10px;">
+        <tr>
+            <td width="37%">
+                <table class="ntd-addrbox" style="width: 100%;">
+                    <tr><td class="ntd-boxhead" colspan="3">VENDOR</td></tr>
+                    <tr><td colspan="3" class="ntd-boxline">${record.entity}</td></tr>
+                    <#if record.billaddr1?has_content>
+                        <tr><td colspan="3" class="ntd-boxline">${record.billaddr1}</td></tr>
+                        <tr><td colspan="3" class="ntd-boxline">&nbsp;</td></tr>
+                        <tr>
+                            <td class="ntd-boxline" width="50%">${record.billcity}</td>
+                            <td class="ntd-boxline" width="15%">${record.billstate}</td>
+                            <td class="ntd-boxline" width="35%">${record.billzip}</td>
+                        </tr>
+                    <#else>
+                        <tr><td colspan="3" class="ntd-boxline">${record.billaddress}</td></tr>
+                    </#if>
+                    <tr><td colspan="3" class="ntd-boxline"><span style="font-size: 7pt;">PHONE</span>&nbsp;&nbsp;${record.entity.phone}</td></tr>
+                    <tr><td colspan="3" class="ntd-boxline" style="padding-bottom: 4px;"><span style="font-size: 7pt;">FAX</span>&nbsp;&nbsp;${record.entity.fax}</td></tr>
+                </table>
+            </td>
+            <td width="26%">&nbsp;</td>
+            <td width="37%">
+                <table class="ntd-addrbox" style="width: 100%;">
+                    <tr><td class="ntd-boxhead" colspan="3">SHIP TO</td></tr>
+                    <tr>
+                        <td colspan="3" class="ntd-boxline">
+                            <#-- 1) Project address from the Suitelet (returns an empty FreeMarker comment when none)
+                                 2) else the PO ship-to address
+                                 3) else blank - never prints "null" -->
+                            <#assign ntdShipToHtml = "">
+                            <#if ntdPoId?has_content>
+                                <#assign ntdShipToHtml><#include ntdShipToSuiteletUrl + "&poid=" + ntdPoId /></#assign>
+                                <#assign ntdShipToHtml = ntdShipToHtml?trim>
+                            </#if>
+                            <#if !ntdShipToHtml?has_content || ntdShipToHtml?lower_case == "null">
+                                <#assign ntdShipToHtml = (record.shipaddress!"")?string?trim>
+                            </#if>
+                            <#if ntdShipToHtml?has_content && ntdShipToHtml?lower_case != "null">${ntdShipToHtml}<#else>&nbsp;</#if>
+                        </td>
+                    </tr>
+                    <tr><td colspan="3" class="ntd-boxline">&nbsp;</td></tr>
+                    <tr><td colspan="3" class="ntd-boxline" style="padding-bottom: 4px;">&nbsp;</td></tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+    <!-- ===================== END NTD HEADER ===================== -->
+   <#elseif subsidiary.id == "56">
+    <!-- Sub 56 Custom Logo -->
+    <table>
+        <tr>
+            <td align="left">
+                <img src="${subsidiary.pagelogo@url}" height="80px" width="200px" />
+            </td>
+        </tr>
+    </table>
+    <#else>
+      
+    <#if subsidiary.id != "16">
+    <table class="header">
+        <#else>
+        <table>
+        </#if>
+        <tr>
+            <td align="left" width="30%">
+                <#if subsidiary.id == "16">
+                <img src="${subsidiary.pagelogo@url}" vertical-align="top" height="65px" width="195px"/><br/>
+                ${subsidiary.addr1} ${subsidiary.addr2}<br/>
+                ${subsidiary.city} ${subsidiary.state} ${subsidiary.zip}<br/>
+                <#if subsidiary.phone?has_content>${subsidiary.phone}</#if>
+                <#elseif subsidiary.id == "45" || subsidiary.id == "46" || subsidiary.id == "47" || subsidiary.id == "48">
+                <#if subsidiary.mainaddress_text?length != 0 >${subsidiary.mainaddress_text}<#else>${companyInformation.addressText}</#if> <br/> <br/>
+            <#if subsidiary.phone?has_content> ${subsidiary.phone}</#if>
+        <#else>
+        <#if subsidiary.logo?length != 0 >
+        <img src="${subsidiary.pagelogo@url}" height="45px" width="200px" />
+        <#elseif companyInformation.logoUrl?length != 0 >
+        <img height="45px" src="${companyInformation.logoUrl}" vertical-align="top" width="200px" />
+    </#if>
+</#if>
+        </td>
+<#if subsidiary.id == "16">
+<td align="right" vertical-align="top" style="padding: 0px;">
+<table>
+    <tr>
+        <td colspan="3" align="right" style="vertical-align: top;"><b><span style="font-size: 25px;">${record@title}</span></b></td>
+    </tr>
+    <tr width="5%">
+        <td>&nbsp;</td>
+        <td align="center" style="border: 1px;">${record.trandate@label}</td>
+        <td align="center" style="border: 1px; border-left: 0px;">P.O. No.</td>
+    </tr>
+    <tr width="5%">
+        <td>&nbsp;</td>
+        <td align="center" style="border: 1px; border-top: 0px;">${record.trandate}</td>
+        <td align="center" style="border: 1px; border-left: 0px; border-top: 0px;"> ${record.tranid}</td>
+    </tr>
+</table>
+</td>
+<#elseif subsidiary.id == "45" || subsidiary.id == "46" || subsidiary.id == "47" || subsidiary.id == "48">
+<td align="center">
+<img src="${subsidiary.pagelogo@url}" height="45px" width="200px" />
+</td>
+<td align="right" vertical-align="top" style="padding: 0px;">
+<table>
+    <tr>
+        <td colspan="3" align="right" style="vertical-align: top;"><b><span style="font-size: 25px;">${record@title}</span></b></td>
+    </tr>
+    <tr width="5%">
+        <td>&nbsp;</td>
+        <td align="center" style="border: 1px;">${record.trandate@label}</td>
+        <td align="center" style="border: 1px; border-left: 0px;">P.O. No.</td>
+    </tr>
+    <tr width="5%">
+        <td>&nbsp;</td>
+        <td align="center" style="border: 1px; border-top: 0px;">${record.trandate}</td>
+        <td align="center" style="border: 1px; border-left: 0px; border-top: 0px;"> ${record.tranid}</td>
+    </tr>
+</table>
+</td>
+        </#if>
+        </tr>
+<tr height="8px">
+<td align="left">&nbsp;</td>
+</tr>
+        </table>
+        </#if>
+        </macro>
+
+
+<macro id="nlfooter">
+<!-- RGD Subsidiary (id: 15) -->
+<#if subsidiary.id == "15">
+<table width="100%">
+    <tr>
+        <td colspan="8">&nbsp;</td>
+        <td colspan="4" align="right"><b>Authorized Signature:</b></td>
+        <td colspan="5" border-bottom="1px">&nbsp;</td>
+    </tr>
+    <tr>
+        <td colspan="8">&nbsp;</td>
+        <td colspan="4" align="right"><b>Vendor Signature:</b></td>
+        <td colspan="5" border-bottom="1px">&nbsp;</td>
+    </tr>
+    <tr line-height="200%">
+        <td colspan="17">&nbsp;</td>
+    </tr>
+    <tr line-height="150%" border-bottom="1px">
+        <td colspan="17"  style="font-size: 7pt"><b>${subsidiary.legalname?upper_case} &nbsp;&nbsp;&nbsp; ${subsidiary.addr1?upper_case} ${subsidiary.addr2?upper_case}  &nbsp;&nbsp;&nbsp;  ${subsidiary.city?upper_case}  &nbsp;&nbsp;&nbsp;  ${subsidiary.state?upper_case} ${subsidiary.zip?upper_case}</b></td>
+    </tr>
+    <tr line-height="150%">
+        <td colspan="17"  style="font-size: 7pt"><b>Phone: 302.652.3593 &nbsp;&nbsp;&nbsp; Fax: 302.652.8190</b></td>
+    </tr>
+</table>
+
+<#elseif subsidiary.id == "13">
+<!-- Mullins Subsidiary (id: 13) -->
+<table style="width: 100%; border: 0.5pt">
+    <tr>
+        <td background-color="#E5E4E2">
+            <p style="text-align: justify; font-size: 7.5pt">
+                This Purchase Order contains and is subject to Company's Purchase Order Terms and Conditions, which are attached hereto and made a part hereto. By accepting this PO and/or providing any work or materials referenced above, Vendor accepts all provisions of this Purchase Order, including those contained in Company's Purchase Order Terms and Conditions
+                <ul margin-left="20px">
+                    <li>Attention pipe and fitting suppliers: <u>MMW DOES NOT ACCEPT OR PURCHASE MATERIALS FROM CHINA DUE TO QUALITY.</u> MMW reserves the right to return any substandard material at vendor's cost.</li>
+                    <li>All MTRs must accompany material deliveries.</li>
+                  <li>Vendor must forward SDS sheets to MMW for all chemical orders</li>
+                    <li>Vendor acknowledges and agrees that owner's and/or general contractor's payment to MMW of amounts due supplier under this PO is an absolute and un-waivable condition precedent to MMW's obligation to pay such amounts to vendor. </li>
+                    <li>All materials must be palletized or bundled, unless otherwise specifically requested.</li>
+                    <li>Do not ship this order without specific approval and release from the PO issuer.</li>
+                    <li>Invoices must reference the above PO # and Job # or MMW may reject the shipment and will not process the invoice for payment.</li>
+                    <li>Invoices must be received in our office by the 25th of each month.</li>
+                  <li>Payment is contingent upon receipt of O&amp;M manuals and manufacturer warranty documentation with the invoice.</li>
+                </ul>
+            </p>
+        </td>
+    </tr>
+</table>
+<#elseif subsidiary.id == "40">
+<!-- NTD Mechanical Subsidiary (id: 40): no footer -->
+<table class="ntd-wrap"><tr><td></td></tr></table>
+<#else>
+<table align="center" border="0" >
+    <tr>
+        <td><span style="color:#666666;field-sizing:10px; width:100%;align:center">${record.message}</span></td>
+    </tr>
+</table>
+</#if>
+        </macro>
+        </macrolist>
+<style type="text/css">
+table {
+<#if .locale == "zh_CN">
+font-family: stsong, sans-serif;
+<#elseif .locale == "zh_TW">
+font-family: msung, sans-serif;
+<#elseif .locale == "ja_JP">
+font-family: heiseimin, sans-serif;
+<#elseif .locale == "ko_KR">
+font-family: hygothic, sans-serif;
+<#elseif .locale == "ru_RU">
+font-family: verdana;
+<#else>
+font-family: sans-serif;
+</#if>
+        font-size: 9pt;
+        margin-top: 10px;
+        table-layout: fixed;
+        width: 100%;
+        }
+        th {
+        font-weight: bold;
+        font-size: 10pt;
+        vertical-align: middle;
+        padding-right: 8px;
+        padding-left: 8px;
+        padding-bottom: 3px;
+        padding-top: 5px;
+        background-color: #00467F;
+        color: #ffffff;
+        }
+        td {
+        padding-right: 6px;
+        padding-left: 6px;
+        padding-bottom: 4px;
+        padding-top: 4px;
+        }
+        b {
+        font-weight: bold;
+        <!-- color: #333333; -->
+        }
+        body {
+        background-color: #ffffff;
+        }
+        table.border_bottom tr{
+        border-bottom: 3px solid #black;
+        }
+        table.header{
+        <!--background-color: #eaeaea;-->
+        border-bottom: 4px solid #666666;
+        }
+        table.header td {
+        padding: 0px;
+        font-size: 10pt;
+        }
+        table.header-rgd{
+        border-bottom: 1px solid #666666;
+        }
+        table.header-rgd td {
+        padding: 0px;
+        font-size: 10pt;
+        }
+        table.footer{
+        width: 92%;
+        font-size: 5pt;
+        color: #ffffff;
+        }
+        table.footer td {
+        padding: 0px;
+        font-size: 8pt;
+        }
+        table.itemtable th {
+        padding-bottom: 5px;
+        padding-top: 5px;
+        }
+        table.itemtable td {
+        border: .5px solid #e0e0e0;
+        }
+        table.itemtable-rgd th {
+        padding-bottom: 5px;
+        padding-top: 5px;
+        background-color: #666666;
+        font-size: 8pt
+        }
+        table.itemtable-rgd td {
+        border-left: .5px solid #e0e0e0;
+        border-right: .5px solid #e0e0e0;
+        font-size: 8pt
+        }
+        table.body td {
+        padding-top: 2px;
+        }
+        table.total {
+        page-break-inside: avoid;
+        }
+        table.total td{
+        color: #2B547E;
+        }
+        tr.totalrow {
+        background-color: #ffffff;
+        line-height: 200%;
+        color: #2B547E;
+        }
+        td.addressheader {
+        font-size: 8pt;
+        padding-top: 8px;
+        padding-bottom: 2px;
+        text-transform: uppercase;
+        }
+        td.address {
+        padding-top: 0px;
+        }
+        td.item {
+        padding-top: 0px;
+        border: 0px solid #ffffff;
+        }
+        td.primaryinfo{
+        padding: 2px;
+        }
+        span.title {
+        font-size: 14pt;
+        }
+        span.number {
+        font-size: 16pt;
+        color:#00467f;
+        }
+        span.total {
+        <!--color:#00467f;-->
+        font-size: 10pt;
+        }
+        hr {
+        width: 100%;
+        color: #d3d3d3;
+        background-color: #d3d3d3;
+        height: 1px;
+        }
+  
+        /*Premier Electric*/        
+        table.pe-header td {
+            padding: 0px;
+            font-size: 10pt;
+        }
+        table.pe-bgcolor th{
+            background-color: #e6ccd1;
+            color: #9c364c;
+        }  
+        table.pe-bgcolor td{
+            border-color: #e6ccd1;
+        }  
+        hr.pe-bgcolor{
+            border-color: #e6ccd1;
+            color: #e6ccd1;
+            background-color: #e6ccd1;
+        }  
+
+        /* NTD Mechanical (id: 40) - all classes prefixed ntd- to avoid collisions */
+        table.ntd-wrap { margin-top: 0px; border-collapse: collapse; }
+        table.ntd-wrap td { padding: 0px; }
+        table.ntd-info { margin-top: 0px; border-collapse: collapse; }
+        table.ntd-info td { border: 0.75px solid ${ntdGrid}; font-size: 8.5pt; padding: 1px 3px 1px 3px; }
+        table.ntd-info td.lbl { background-color: ${ntdGrid}; }
+        table.ntd-info td.val { text-align: center; }
+        table.ntd-addrbox { margin-top: 0px; border: 0.75px solid ${ntdGrid}; border-collapse: collapse; }
+        td.ntd-boxhead { background-color: ${ntdGrid}; border-bottom: 0.75px solid ${ntdGrid}; font-weight: bold; font-size: 8.5pt; text-align: center; padding: 1px; }
+        td.ntd-boxline { font-size: 9.5pt; padding: 0px 8px 0px 8px; }
+        table.ntd-items { margin-top: 0px; border-collapse: collapse; }
+        table.ntd-items th { background-color: ${ntdGrid}; color: #000000; border: 0.75px solid ${ntdGrid}; font-weight: bold; font-size: 8.5pt; text-align: center; vertical-align: middle; padding: 1px 3px 1px 3px; }
+        table.ntd-items td { font-size: 9.5pt; padding: 3px 4px 3px 4px; vertical-align: top; }
+        table.ntd-totals { margin-top: 0px; border-collapse: collapse; }
+        table.ntd-totals td { border: 0.75px solid ${ntdGrid}; font-size: 8.5pt; padding: 1px 3px 1px 3px; }
+        table.ntd-totals td.tlbl { background-color: ${ntdGrid}; font-weight: bold; text-align: right; }
+        table.ntd-totals td.tval { text-align: right; }
+        table.ntd-terms { border-collapse: collapse; }
+        table.ntd-terms td { font-size: 8pt; padding: 0px 2px 1px 2px; }
+  
+        </style>
+        </head>
+
+<#if subsidiary.id == "37">
+  <!-- Premier Electrical Subsidiary (id: 15) -->
+  <body header="nlheader" header-height="20%" footer="nlfooter" footer-height="10pt" padding="0.5in 0.25in 0.5in 0.25in" size="Letter">
+<#elseif subsidiary.id == "15">
+  <body header="nlheader" header-height="11%" footer="nlfooter" footer-height="11%">
+<#elseif subsidiary.id == "13">
+  <!-- Mullins Subsidiary (id: 13) -->
+  <body header="nlheader" header-height="0%" footer="nlfooter" footer-height="18%" padding="0.5in 0.4in 0.3in 0.4in">
+<#elseif subsidiary.id == "17" || subsidiary.id == "18" || subsidiary.id == "28">
+  <body header="nlheader" header-height="6.5%" footer="nlfooter" padding="0.75in 0.5in 0.75in 0.5in">
+<#elseif subsidiary.id == "40">
+  <!-- NTD Mechanical Subsidiary (id: 40) -->
+  <body header="nlheader" header-height="255pt" padding="0.35in 0.3in 0.4in 0.3in" size="Letter">
+<#else>
+  <body header="nlheader" header-height="150pt" footer="nlfooter" footer-height="20pt">
+</#if>
+
+<!-- Premier Electrical Subsidiary (id: 15) -->    
+<#if subsidiary.id == "37">
+  <table align="left" border="0" width="100%">
+    <tr>
+      <td class="addressheader" width="75%"><b>${record.billaddress@label}</b></td>
+      <td>&nbsp;</td>
+      <td class="addressheader" width="25%"><b>${record.shipaddress@label}</b></td>
+    </tr>
+    <tr>
+      <td class="address">
+        <span style="color:#666666;">
+          <#assign _suiteletURL=("https://6962009.extforms.netsuite.com/app/site/hosting/scriptlet.nl?script=4806&deploy=1&compid=6962009&ns-at=AAEJ7tMQ2TanxiFIG1I_aJ8q1C0jLf7FTFOpZDDStB68SH5aNlg&vendor="+record.entity.id+"&return=address")/>
+          <#include _suiteletURL />
+        </span>
+      </td>
+      <td>&nbsp;</td>
+      <td class="address"><span style="color:#666666;">${subsidiary.mainaddress_text}</span></td>
+    </tr>
+  </table>
+
+  <table class="pe-bgcolor" style="width: 100%; margin: 0px; padding: 0px;">
+    <tr>
+      <td width="65%">
+        <table align="left" border="0" class="itemtable" width="100%" style="margin: 0px; padding: 0px;">
+          <thead>
+            <tr>
+              <th colspan="8" style="align: left;">${record.tranid@label}</th>
+              <th colspan="9" style="align: center;">${record.trandate@label}</th>
+              <th colspan="7" style="align: center;">${record.total@label}</th>
+            </tr>
+          </thead>
+          <tr>
+            <td colspan="8" style="align: left;"><span style="color:#666666;">${record.tranid}</span></td>
+            <td colspan="9" style="align: center;"><span style="color:#666666;">${record.trandate}</span></td>
+            <td colspan="7" style="align: center;"><span style="color:#666666;">${record.total}</span></td>
+          </tr>
+        </table>
+      </td>
+      <td width="35%">
+        <table align="right" border="0" class="itemtable" width="100%" style="margin: 0px; padding: 0px;">
+          <tr><th>${record.custbody_purchase_by@label}</th></tr>
+          <tr><td>${record.custbody_purchase_by}&nbsp;</td></tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+  
+  <table class="pe-bgcolor" style="width: 100%; margin: 0px; padding: 0px;">
+    <tr>
+      <td width="100%">  
+        <table align="left" border="0" class="itemtable" width="100%">
+          <thead>
+            <tr>
+              <th colspan="8" style="align: left;">${record.duedate@label}</th>
+              <th colspan="9" style="align: left;">Purchase Contract</th>
+              <th colspan="7" style="align: left;">Vendor Contact</th>
+              <th colspan="6" style="align: left;">Phone</th>
+              <th colspan="7" style="align: left;">Email</th>
+            </tr>
+          </thead>
+          <tr>
+            <td colspan="8"><span style="color:#666666;">${record.duedate}</span></td>
+            <td colspan="9" style="align: left;"><span style="color:#666666;">${record.purchasecontract}</span></td>
+            <td colspan="7">
+              <span style="color:#666666;">
+                <#assign _suiteletURL=("https://6962009.extforms.netsuite.com/app/site/hosting/scriptlet.nl?script=4806&deploy=1&compid=6962009&ns-at=AAEJ7tMQ2TanxiFIG1I_aJ8q1C0jLf7FTFOpZDDStB68SH5aNlg&vendor="+record.entity.id+"&return=contact")/>
+                <#include _suiteletURL />
+              </span>
+            </td>
+            <td colspan="6"><span style="color:#666666;">${record.entity.phone}</span></td>
+            <td colspan="7"><span style="color:#666666;">${record.entity.email}</span></td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+  
+  <#if record.item?has_content>
+    <table class="pe-bgcolor" style="width: 100%; margin: 0px; padding: 0px;">
+      <tr>
+        <td width="100%">  
+          <table align="left" class="itemtable" width="100%">
+            <!-- start items -->
+            <#list record.item as item>
+              <#if item_index==0>
+                <thead>
+                  <tr>
+                    <th style="align: left;width:20%">${item.item@label}</th>
+                    <th style="align: left;width:35%">${item.description@label}</th>
+                    <th style="align: right;;width:10%">${item.quantity@label}</th>
+                    <th style="align: left;;width:10%">${item.units@label}</th>
+                    <th style="align: right;;width:10%">${item.rate@label}</th>
+                    <th style="align: right;;width:15%">${item.amount@label}</th>
+                  </tr>
+                </thead>      
+              </#if>
+              <tr style="background-color: ${((item_index % 2)==0)?string('#ffffff', '#f0f0f0')};">
+                <td ><span style="color:#666666;">${item.item}</span></td>
+                <td ><span style="color:#666666;">${item.description}</span></td>
+                <td  style="align: right;"><span style="color:#666666;">${item.quantity}</span></td>
+                <td ><span style="color:#666666;">${item.units}</span></td>
+                <td  style="align: right;"><span style="color:#666666;">${item.rate}</span></td>
+                <td  style="align: right;"><span style="color:#666666;">${item.amount}</span></td>
+              </tr>
+            </#list>
+          <!-- end items -->
+          </table>
+        </td>
+      </tr>
+    </table>
+  </#if>
+    
+  <hr class="pe-bgcolor" />
+    
+  <table align="left" border="0" width="100%">
+    <tr>
+      <td colspan="24">&nbsp;</td>
+      <td colspan="6" style="align: right;"><b><span class="total">${record.total@label}</span></b></td>
+      <td align="right" colspan="7"><b><span class="total">${record.total}</span></b></td>
+    </tr>
+  </table>
+                <!-- RetroFit Subsidiary-->
+        <#elseif subsidiary.id == "16">
+        <table align="center" width="90%">
+            <tr>
+                <td align="left" class="addressheader" colspan="6" style="border-color: black; border: 1px;"><b>Vendor</b></td>
+                <td align="left">&nbsp;</td>
+                <td align="left" class="addressheader" colspan="6" style="border-color: black; border: 1px;"><b>${record.shipaddress@label}</b></td>
+            </tr>
+            <tr>
+                <td align="left" class="address" colspan="6" style="border-color: black; border: 1px; border-top: 0px; padding-top:5px;" >${record.billaddress}</td>
+                <td>&nbsp;</td>
+                <td align="left" class="address" colspan="6" style="border-color: black; border: 1px;  border-top: 0px; padding-top:5px;">${record.shipaddress}</td>
+            </tr>
+        </table>
+
+        <#assign taxTotal16 = 0>
+        <#if record.item?has_content>
+        <#list record.item as item>
+            <#if item.taxrate1?has_content && item.amount?has_content>
+                <#assign taxTotal16 += item.amount?replace("[^0-9.]", "", "r")?number * item.taxrate1?replace("[^0-9.]", "", "r")?number / 100>
+            </#if>
+        </#list>
+        <table align="left" width="100%" style="border-color: black; border: 1px;"><!-- start items -->
+        <#list record.item as item>
+        <#if item_index==0>
+            <thead>
+                <tr>
+                    <th style="align: center; width:20%; background-color:#9e9e9e; color: black; font-weight: normal;">${item.item@label}</th>
+                    <th style="align: center; width:35%; background-color:#9e9e9e; color: black; font-weight: normal; border-left: 1px black;">${item.description@label}</th>
+                    <th style="align: center; width:10%; background-color:#9e9e9e; color: black; font-weight: normal; border-left: 1px black;">${item.quantity@label}</th>
+                    <th style="align: center; width:10%; background-color:#9e9e9e; color: black; font-weight: normal; border-left: 1px black;">${item.rate@label}</th>
+                    <th style="align: center; width:15%; background-color:#9e9e9e; color: black; font-weight: normal; border-left: 1px black;">${item.amount@label}</th>
+                </tr>
+            </thead>
+        </#if>
+            <tr style="background-color: ${((item_index % 2)==0)?string('#ffffff', '#f0f0f0')};">
+                <td><span style="color:black;">${item.item}</span></td>
+                <td style="border-left: 1px black;"><span style="color:black;">${item.description}</span></td>
+                <td style="align: right; border-left: 1px black;"><span style="color:black;">${item.quantity}</span></td>
+                <td style="align: right; border-left: 1px black;"><span style="color:black;">${item.rate}</span></td>
+                <td style="align: right; border-left: 1px black;"><span style="color:black;">${item.amount}</span></td>
+            </tr>
+        </#list>
+            <tr style="border-top: 1px black;">
+                <td colspan="3">&nbsp;</td>
+                <td colspan="1" style="width:10%; border-left: 1px black;"><b>Subtotal</b></td>
+                <td colspan="1" style="width:15%; vertical-align:bottom;" align="right">${record.subtotal}</td>
+            </tr>
+          
+            <tr>
+                <td colspan="3">&nbsp;</td>
+                <td colspan="1" style="width:10%; border-left: 1px black;"><b>Total</b></td>
+                <td colspan="1" style="width:15%; vertical-align:bottom;" align="right">${record.total}</td>
+            </tr>
+        <!-- end items -->
+        </table>
+        </#if>
+
+        <#if record.expense?has_content>
+        <table align="left" width="100%" style="border-color: black; border: 1px;">
+            <thead>
+                <tr>
+                    <th style="align: center; width:25%; background-color:#9e9e9e; color: black; font-weight: normal;">Account</th>
+                    <th style="align: center; width:40%; background-color:#9e9e9e; color: black; font-weight: normal; border-left: 1px black;">Memo</th>
+                    <th style="align: center; width:15%; background-color:#9e9e9e; color: black; font-weight: normal; border-left: 1px black;">Amount</th>
+                </tr>
+            </thead>
+            <#list record.expense as expense>
+            <tr style="background-color: ${((expense_index % 2)==0)?string('#ffffff', '#f0f0f0')};">
+                <td><span style="color:black;">${expense.expenseaccount}</span></td>
+                <td style="border-left: 1px black;"><span style="color:black;">${expense.memo}</span></td>
+                <td style="align: right; border-left: 1px black;"><span style="color:black;">${expense.amount}</span></td>
+            </tr>
+            </#list>
+            <tr style="border-top: 1px black;">
+                <td colspan="1">&nbsp;</td>
+                <td colspan="1" style="border-left: 1px black;"><b>Total</b></td>
+                <td colspan="1" style="border-left: 1px black;" align="right">${record.total}</td>
+            </tr>
+        </table>
+        </#if>
+        <!-- RMR SUBSIDIARIES -->
+
+<#elseif subsidiary.id == "45" || subsidiary.id == "46" || subsidiary.id == "47" || subsidiary.id == "48">
+
+<table align="center" width="100%">
+<tr>
+    <td align="left" class="addressheader" colspan="6" style="border-color: black; border: 1px;"><b>Vendor</b></td>
+    <td align="left">&nbsp;</td>
+    <td align="left" class="addressheader" colspan="6" style="border-color: black; border: 1px;"><b>${record.shipaddress@label}</b></td>
+</tr>
+<tr>
+    <td align="left" class="address" colspan="6" style="border-color: black; border: 1px; border-top: 0px; padding-top:5px;" >${record.billaddress}</td>
+    <td>&nbsp;</td>
+    <td align="left" class="address" colspan="6" style="border-color: black; border: 1px;  border-top: 0px; padding-top:5px;">${record.shipaddress}</td>
+</tr>
+</table>
+
+<#if record.item?has_content>
+
+<table width="100%"
+       style="border-left:0px solid #000; border-right:0px solid #000; border-bottom:0px solid #000; border-top:0;
+              border-collapse:collapse; font-size:9pt;">
+<colgroup>
+    <col style="width:20%;" />
+    <col style="width:35%;" />
+    <col style="width:10%;" />
+    <col style="width:15%;" />
+    <col style="width:20%;" />
+</colgroup>
+
+<#list record.item as item>
+<#if item_index == 0>
+
+<!-- Job Name (NO colspan=3, use real cells to avoid ghost borders) -->
+<tr>
+    <td style="border:0; padding:0;">&nbsp;</td>
+    <td style="border:0; padding:0;">&nbsp;</td>
+    <td style="border:0; padding:0;">&nbsp;</td>
+
+    <td colspan="2"
+        style="border-left:1px solid #000;
+                   border-top:1px solid #000;
+                   border-bottom:1px solid #000;
+                   text-align:center;
+                   padding:6px;
+                   font-weight:bold; border-right:1px solid #000;">
+        Job Name
+    </td>
+</tr>
+
+<tr>
+    <td style="border:0; padding:0;">&nbsp;</td>
+    <td style="border:0; padding:0;">&nbsp;</td>
+    <td style="border:0; padding:0;">&nbsp;</td>
+
+    <td colspan="2"
+        style="border-left:1px solid #000;
+                   text-align:center;
+                   padding:6px; border-right:1px solid #000;">
+        ${item.cseg_bc_project}
+    </td>
+</tr>
+
+<!-- Column headers (TD, NOT TH) -->
+<tr>
+    <td style="padding:4px; font-weight:bold; border-left:1px solid #000; border-top:1px solid #000; border-bottom:1px solid #000;">
+        ${item.item@label}
+    </td>
+    <td style="padding:4px; border-left:1px solid #000; font-weight:bold; border-top:1px solid #000; border-bottom:1px solid #000;">
+        ${item.description@label}
+    </td>
+    <td style="padding:4px; border-left:1px solid #000; text-align:center; font-weight:bold; border-top:1px solid #000; border-bottom:1px solid #000;">
+        ${item.quantity@label}
+    </td>
+    <td style="padding:4px; border-left:1px solid #000; text-align:center; font-weight:bold; border-top:1px solid #000; border-bottom:1px solid #000;">
+        ${item.rate@label}
+    </td>
+    <td style="padding:4px; border-left:1px solid #000; text-align:center; font-weight:bold; border-top:1px solid #000; border-bottom:1px solid #000; border-right:1px solid #000;">
+        ${item.amount@label}
+    </td>
+</tr>
+
+</#if>
+
+        <!-- Item rows -->
+<tr>
+<td style="padding:4px; border-left:1px solid #000;">${item.item}</td>
+<td style="padding:4px; border-left:1px solid #000;">${item.description}</td>
+<td style="padding:4px; border-left:1px solid #000; text-align:center;">${item.quantity}</td>
+<td style="padding:4px; border-left:1px solid #000; text-align:right;">${item.rate}</td>
+<td style="padding:4px; border-left:1px solid #000; text-align:right; border-right:1px solid #000;">${item.amount}</td>
+</tr>
+        </#list>
+
+        <!-- Total -->
+<tr>
+<td colspan="3" style="border-top:1px solid #000; border-left:0;">&nbsp;</td>
+<td style="border-top:1px solid #000; border-left:1px solid #000; text-align:center; font-weight:bold; border-bottom:1px solid #000;">Total</td>
+<td style="border-top:1px solid #000; border-left:1px solid #000; text-align:right; border-right:1px solid #000; border-bottom:1px solid #000;">${record.total}</td>
+</tr>
+        </table>
+
+        </#if>
+
+<#elseif subsidiary.id == "17" || subsidiary.id == "18" || subsidiary.id == "28">
+<#assign projId = ''>
+<#assign createdBy = ''>
+<#assign projectAddress = ''>
+<#if record.item?has_content>
+<#list record.item as item>
+<#if item.cseg_bc_project?has_content>
+<#assign projId = item.cseg_bc_project.internalid>
+<#assign projectName = item.cseg_bc_project>
+        </#if>
+        </#list>
+        </#if>
+<#assign projectAddress = record.shipaddress />
+<#assign createdBy = record.employee!'' />
+<table border-top="1px" border-left="1px" border-right="1px">
+<tr border="1px">
+    <td width="15%" align="center" border-right="1px"><b>JOB NO.</b></td>
+    <td width="25%" align="center" border-right="1px" style="color: #0000FF;"><b>PURCHASE ORDER NO.</b></td>
+    <td width="15%" align="center" border-right="1px"><b>ORDER DATE</b></td>
+    <td width="10%" align="center" border-right="1px"><b>REV. #</b></td>
+    <td width="15%" align="center" border-right="1px"><b>REV. DATE</b></td>
+    <td width="5%" border-right="1px">&nbsp;</td>
+    <td width="20%" align="center"><b>WRITTEN BY: </b></td>
+</tr>
+<tr border-bottom="1px">
+    <td align="center" border-right="1px"><b>${record.cseg_bc_project.custrecord_bc_proj_number}</b></td>
+    <td align="center" border-right="1px" style="color: #0000FF;"><b>${record.tranid}</b></td>
+    <td align="center" border-right="1px"><b>${record.trandate}</b></td>
+    <td align="center" border-right="1px"><b></b></td>
+    <td align="center" border-right="1px"><b></b></td>
+    <td border-right="1px">&nbsp;</td>
+    <td align="center"><b>${createdBy}</b></td>
+</tr>
+</table>
+<table border-left="1px" border-right="1px" margin-top="-10px" border-bottom="1px">
+<tr>
+    <td border-right="1px" border-bottom="1px" style="color: brown;"><b>PO ISSUED TO:</b></td>
+    <td border-right="1px" border-bottom="1px"><b>RMR BILLING ADDRESS</b></td>
+    <td border-right="1px" border-bottom="1px"><b>RMR SHIPPING ADDRESS</b></td>
+    <td>&nbsp;</td>
+</tr>
+<tr>
+    <td border-right="1px">${record.entity}</td>
+    <td border-right="1px">${record.subsidiary}</td>
+    <td border-right="1px"></td>
+    <td><b>TERMS: </b> <u>${record.terms}</u></td>
+</tr>
+<tr padding-top="-5px" height="8px" style="font-size: 8px;">
+    <td border-right="1px"><i>(Name)</i></td>
+    <td border-right="1px"><i>(Name)</i></td>
+    <td border-right="1px"><i>(Name)</i></td>
+    <td></td>
+</tr>
+<tr>
+    <td border-right="1px"></td>
+    <td border-right="1px">PO BOX 170</td>
+    <td border-right="1px"></td>
+    <td><b>FOB: </b> <u>${record.fob}</u></td>
+</tr>
+<tr padding-top="-5px" height="8px" style="font-size: 8px;">
+    <td border-right="1px"><i></i></td>
+    <td border-right="1px"><i></i></td>
+    <td border-right="1px"><i>(Care of)</i></td>
+    <td></td>
+</tr>
+<tr>
+    <td border-right="1px">${record.billaddr1}</td>
+    <td border-right="1px">${subsidiary.mainaddress.addr1}</td>
+    <td border-right="1px"></td>
+    <td></td>
+</tr>
+<tr padding-top="-5px" height="8px" style="font-size: 8px;">
+    <td border-right="1px"><i>(Address)</i></td>
+    <td border-right="1px"><i>(Address)</i></td>
+    <td border-right="1px"><i>(Address)</i></td>
+    <td></td>
+</tr>
+<tr>
+    <td border-right="1px">${record.billcity},${record.billstate},${record.billzip}</td>
+    <td border-right="1px">${subsidiary.mainaddress.city},${subsidiary.mainaddress.state},${subsidiary.mainaddress.zip}</td>
+    <td border-right="1px"></td>
+    <td><b>DELIVERY REQUIRED</b></td>
+</tr>
+<tr padding-top="-5px" height="8px" style="font-size: 8px;">
+    <td border-right="1px"><i>(City, ST, Zip)</i></td>
+    <td border-right="1px"><i>(City, ST, Zip)</i></td>
+    <td border-right="1px"><i>(City, ST, Zip)</i></td>
+    <td></td>
+</tr>
+<tr>
+    <td border-right="1px">&nbsp;</td>
+    <td border-right="1px">&nbsp;</td>
+    <td border-right="1px">&nbsp;</td>
+    <td><b>BY:  </b> <u>${record.duedate}</u></td>
+</tr>
+<tr padding-top="-5px" height="8px" style="font-size: 8px;">
+    <td border-right="1px"><i>(Attn:)</i></td>
+    <td border-right="1px"><i>(Attn:)</i></td>
+    <td border-right="1px"><i>(Attn:)</i></td>
+    <td></td>
+</tr>
+<tr>
+    <td border-right="1px">&nbsp;</td>
+    <td border-right="1px">&nbsp;</td>
+    <td border-right="1px">&nbsp;</td>
+    <td></td>
+</tr>
+<tr padding-top="-5px" height="8px" style="font-size: 8px;">
+    <td border-right="1px"><i>(email)</i></td>
+    <td border-right="1px"><i>(email) Send Invoices to the above</i></td>
+    <td border-right="1px"><i>(email)</i></td>
+    <td></td>
+</tr>
+<tr>
+    <td border-right="1px"></td>
+    <td border-right="1px"></td>
+    <td border-right="1px"></td>
+    <td><b>Type: </b> <u>TEST</u></td>
+</tr>
+<tr padding-top="-5px" height="8px" style="font-size: 8px;">
+    <td border-right="1px"><i>(Phone/Fax)</i></td>
+    <td border-right="1px"><i>(Phone/Fax)</i></td>
+    <td border-right="1px"><i>(Phone/Fax)</i></td>
+    <td></td>
+</tr>
+</table>
+<table border-bottom="1px" border-left="1px" border-right="1px" margin-top="-10px">
+<thead>
+    <tr>
+        <td width="10%" border="2px" align="center"><b>ITEM #</b></td>
+        <td width="15%" border="2px" align="center"><b>COST CODE</b></td>
+        <td width="30%" border="2px" align="center"><b>DESCRIPTION</b></td>
+        <td width="10%" border="2px" align="center"><b>COST</b></td>
+        <td width="5%"  border="2px" align="center"><b>QTY</b></td>
+        <td width="10%" border="2px" align="center"><b>UNIT</b></td>
+        <td width="15%" border="2px" align="center"><b>TOTAL COST</b></td>
+    </tr>
+</thead>
+<#list record.item as item>
+<tr>
+    <td border-bottom="1px" border-right="1px" align="center">${item.custcol_bc_proj_line_num}</td>
+    <td border-bottom="1px" border-right="1px" align="center">${item.cseg_bc_cost_code}</td>
+    <td border-bottom="1px" border-right="1px" align="left">${item.description}</td>
+    <td border-bottom="1px" border-right="1px" align="center">${item.rate}</td>
+    <td border-bottom="1px" border-right="1px" align="center">${item.quantity}</td>
+    <td border-bottom="1px" border-right="1px" align="center">${item.custcol_bc_proj_org_units}</td>
+    <td border-bottom="1px" align="right">${item.amount}</td>
+</tr>
+</#list>
+<tr>
+<td border-bottom="1px" border-right="1px" align="center">&nbsp;</td>
+<td border-bottom="1px" border-right="1px" align="center">&nbsp;</td>
+<td border-bottom="1px" border-right="1px" align="left">&nbsp;</td>
+<td border-bottom="1px" border-right="1px" align="center">&nbsp;</td>
+<td border-bottom="1px" border-right="1px" align="center">&nbsp;</td>
+<td border-bottom="1px" border-right="1px" align="center">&nbsp;</td>
+<td border-bottom="1px" align="right"></td>
+</tr>
+<tr>
+<td border-bottom="1px" border-right="1px" align="center"></td>
+<td border-bottom="1px" border-right="1px" align="center"></td>
+<td border-bottom="1px" border-right="1px" align="left">Please contact Wesley Holland or</td>
+<td border-bottom="1px" border-right="1px" align="center"></td>
+<td border-bottom="1px" border-right="1px" align="center"></td>
+<td border-bottom="1px" border-right="1px" align="center"></td>
+<td border-bottom="1px" align="right"></td>
+</tr>
+<tr>
+<td border-bottom="1px" border-right="1px" align="center"></td>
+<td border-bottom="1px" border-right="1px" align="center"></td>
+<td border-bottom="1px" border-right="1px" align="left">Mitchell Cooley for exact mobilization</td>
+<td border-bottom="1px" border-right="1px" align="center"></td>
+<td border-bottom="1px" border-right="1px" align="center"></td>
+<td border-bottom="1px" border-right="1px" align="center"></td>
+<td border-bottom="1px" align="right"></td>
+</tr>
+<tr>
+<td border-bottom="1px" border-right="1px" align="center"></td>
+<td border-bottom="1px" border-right="1px" align="center"></td>
+<td border-bottom="1px" border-right="1px" align="left">time and date</td>
+<td border-bottom="1px" border-right="1px" align="center"></td>
+<td border-bottom="1px" border-right="1px" align="center"></td>
+<td border-bottom="1px" border-right="1px" align="center"></td>
+<td border-bottom="1px" align="right"></td>
+</tr>
+<#assign arr = [1,2,3,4] />
+<#list arr as arr>
+<tr>
+<td border-bottom="1px" border-right="1px" align="center">&nbsp;</td>
+<td border-bottom="1px" border-right="1px" align="center">&nbsp;</td>
+<td border-bottom="1px" border-right="1px" align="left">&nbsp;</td>
+<td border-bottom="1px" border-right="1px" align="center">&nbsp;</td>
+<td border-bottom="1px" border-right="1px" align="center">&nbsp;</td>
+<td border-bottom="1px" border-right="1px" align="center">&nbsp;</td>
+<td border-bottom="1px" align="right"></td>
+</tr>
+        </#list>
+<tr>
+<td border-bottom="1px" border-right="1px" align="center">&nbsp;</td>
+<td border-bottom="1px" border-right="1px" align="center">&nbsp;</td>
+<td border-bottom="1px" border-right="1px" align="left">Estimated Freight (if applicable)</td>
+<td colspan="3" border-bottom="1px"> ------------------------------------------&gt; </td>
+<td border-bottom="1px" align="right"></td>
+</tr>
+<tr>
+<td border-bottom="1px" border-right="1px" align="center">&nbsp;</td>
+<td border-bottom="1px" border-right="1px" align="center">&nbsp;</td>
+<td border-bottom="1px" border-right="1px" align="left">Sales Tax (if applicable)</td>
+<td border-bottom="1px" colspan="3" border-right="1px">---------------------------------------</td>
+<td border-bottom="1px" align="right"></td>
+</tr>
+<tr>
+<td align="center">&nbsp;</td>
+<td align="center">&nbsp;</td>
+<td align="left">&nbsp;</td>
+<td colspan="2">TOTAL ORDER: </td>
+<td colspan="2" align="right" border="2px"> ${record.total}</td>
+</tr>
+<tr>
+<td align="center" colspan="7" border-bottom="1px">&nbsp;</td>
+</tr>
+        </table>
+<#elseif subsidiary.id == "15">
+        <!-- RGD Subsidiary (id: 15) -->
+<#assign projId = ''>
+<#assign createdBy = ''>
+<#assign projectAddress = ''>
+<#if record.item?has_content>
+<#list record.item as item>
+<#if item.cseg_bc_project?has_content>
+<#assign projId = item.cseg_bc_project.internalid>
+<#assign projectName = item.cseg_bc_project>
+        </#if>
+        </#list>
+        </#if>
+<#assign projectAddress = record.shipaddress />
+<#assign createdBy = record.employee!'' />
+<table align="left" width="100%" style="border-bottom: 1px solid #666666">
+<tr>
+    <td rowspan="4" colspan="2" class="primaryinfo"><b>Vendor:</b></td>
+    <td rowspan="4" colspan="10" class="primaryinfo">${record.entity}</td>
+    <td colspan="5" class="primaryinfo"><b>Date Ordered:</b> ${record.trandate}</td>
+</tr>
+<tr>
+    <td colspan="5" class="primaryinfo"><b>Ordered By:</b> ${createdBy?capitalize}</td>
+</tr>
+<tr>
+    <td colspan="5" class="primaryinfo"><b>Expected Date:</b> ${record.duedate}</td>
+</tr>
+<tr>
+    <td colspan="5" class="primaryinfo"><b>Payment Terms:</b> ${record.terms}</td>
+</tr>
+<tr>
+    <td colspan="17" class="primaryinfo">&nbsp;</td>
+</tr>
+</table>
+
+<table align="left" width="100%">
+<tr>
+    <td colspan="2" class="primaryinfo"><b>Bill:</b></td>
+    <td colspan="7" class="primaryinfo">${subsidiary.legalname}<br/>${subsidiary.addr1} ${subsidiary.addr2}<br/>${subsidiary.city} ${subsidiary.state} ${subsidiary.zip}</td>
+    <td colspan="2" class="primaryinfo"><b>Ship To:</b></td>
+    <td colspan="7" class="primaryinfo">${projectAddress}</td>
+</tr>
+<tr>
+    <td colspan="18" class="primaryinfo">&nbsp;</td>
+</tr>
+<tr>
+    <td colspan="11" class="primaryinfo">&nbsp;</td>
+    <td colspan="7" class="primaryinfo">Attn: ${record.custbody_bc_attention}</td>
+</tr>
+<tr>
+    <td colspan="11" class="primaryinfo">&nbsp;</td>
+    <td colspan="7" class="primaryinfo">Via: ${record.custbody_bc_via}</td>
+</tr>
+<#if record.custbody_bc_rgd_notes?has_content>
+<tr>
+    <td colspan="11" class="primaryinfo">&nbsp;</td>
+    <td colspan="7" class="primaryinfo">Notes: ${record.custbody_bc_rgd_notes}</td>
+</tr>
+</#if>
+        </table>
+<#if record.item?has_content>
+<table align="left" class="itemtable-rgd" width="100%"><!-- start items --><#list record.item as item><#if item_index==0>
+<thead>
+    <tr>
+        <th style="align: center" colspan="2">Item</th>
+        <th style="align: center" colspan="4">Material</th>
+        <th style="align: center" colspan="12">Description</th>
+        <th style="align: center" colspan="2">UM</th>
+        <th style="align: center" colspan="3">Units</th>
+        <th style="align: center" colspan="4">Unit Cost</th>
+        <th style="align: center" colspan="4">Total</th>
+    </tr>
+</thead>
+</#if>
+<tr>
+<td align="right" colspan="2">${item.custcol_bc_proj_line_num}</td>
+<td colspan="4"></td>
+<td colspan="12" align="left">${item.description}</td>
+<td align="left" colspan="2">${item.units}</td>
+<td colspan="3" align="right">${item.quantity}</td>
+<td colspan="4" align="right">${item.rate}</td>
+<td colspan="4" align="right">${item.amount}</td>
+</tr>
+        </#list><!-- end items -->
+<tr style="border-top: 0.5px solid #666666; line-height: 150%">
+<td colspan="20" align="right" border="0">&nbsp;</td>
+<td colspan="7" align="right" style="border-bottom: 0.5px solid #666666"><b>Subtotal</b></td>
+<td colspan="4" align="right" style="border-bottom: 0.5px solid #666666">${record.subtotal}</td>
+</tr>
+<tr style="line-height: 150%">
+<td colspan="20" align="right" border="0">&nbsp;</td>
+<td colspan="7" align="right" style="border-bottom: 0.5px solid #666666"><b>Total</b></td>
+<td colspan="4" align="right" style="border-bottom: 0.5px solid #666666">${record.total}</td>
+</tr>
+        </table>
+        </#if>
+        <!-- END OF RGD -->
+
+<#elseif subsidiary.id == "13">
+        <!-- Mullins Subsidiary (id: 13) -->
+<table style="width: 100%; border: .5pt">
+<tr>
+    <td align="center" background-color="#E5E4E2" line-height="140%">
+        <p style="text-align: center">
+            <span style="font-size: 16pt"><b>PURCHASE ORDER</b></span><br/>
+            <span style="font-size: 12pt"><b>${subsidiary.legalname}</b></span><br/>
+            <span style="font-size: 12pt"><b>${subsidiary.addr1} ${subsidiary.addr2}<br/>${subsidiary.city} ${subsidiary.state} ${subsidiary.zip}</b></span><br/>
+            <span style="font-size: 12pt"><b>${subsidiary.addrphone} Office</b></span><br/>
+        </p>
+    </td>
+</tr>
+</table>
+
+<#assign itemList = ''>
+<#assign projId = ''>
+<#assign projectName = ''>
+<#assign found = false>
+<#assign createdBy = ''>
+<#assign projectAddress = ''>
+<#assign costCodeList = []>
+
+<#if record.item?has_content>
+<#list record.item as item>
+
+        <!-- only assign project once -->
+<#if !found && item.cseg_bc_project?has_content>
+<#assign projId = item.cseg_bc_project.internalid>
+<#assign projectName = item.cseg_bc_project>
+<#assign found = true>
+        </#if>
+
+        <!-- cost code logic should always run -->
+<#if item.cseg_bc_project?has_content && item.cseg_bc_cost_code?has_content>
+<#assign code = item.cseg_bc_cost_code?keep_before(' ')>
+<#if !(costCodeList?seq_contains(code))>
+<#assign costCodeList += [code]>
+        </#if>
+        </#if>
+
+        </#list>
+        </#if>
+
+<#assign projectAddress = record.shipaddress />
+<#assign createdBy = record.employee!'' />
+
+<table>
+<tr>
+    <td style="background:#E5E4E2; border: 0.5pt" align="center" font-size="8pt">O<br/>R<br/>D<br/>E<br/>R<br/>&nbsp;<br/>T<br/>O</td>
+    <td colspan="12">${record.billaddress}<br/><br/>Phone: ${record.entity.phone}</td>
+    <td style="background:#E5E4E2;  border: 0.5pt" align="center" font-size="8pt">S<br/>H<br/>I<br/>P<br/>&nbsp;<br/>T<br/>O</td>
+    <td colspan="12">${record.custbody_bc_project_address.custrecord_bc_address_project}<br/>${record.custbody_bc_project_address.custrecord_bc_address_address1}<br/>${record.custbody_bc_project_address.custrecord_bc_address_city}, ${record.custbody_bc_project_address.custrecord_bc_address_state} ${record.custbody_bc_project_address.custrecord_bc_address_zip}</td>
+</tr>
+        </table>
+
+<table style="width: 100%; border: .5pt">
+<tr style="border-bottom:0.5pt">
+    <td colspan="3" style="background:#E5E4E2; border-right:0.5pt" align="center">PO NUMBER</td>
+    <td colspan="3" style="background:#E5E4E2; border-right:0.5pt" align="center">PO DATE</td>
+    <td colspan="3" style="background:#E5E4E2; border-right:0.5pt" align="center">BUYER</td>
+    <td colspan="3" style="background:#E5E4E2;" align="center">MULLINS CONTACT</td>
+</tr>
+<tr style="border-bottom:0.5pt">
+    <td colspan="3" style="border-right:0.5pt" align="center">${record.tranid}</td>
+    <td colspan="3" style="border-right:0.5pt" align="center">${record.trandate}</td>
+    <td colspan="3" style="border-right:0.5pt" align="center"><p style="text-align: left"><#if createdBy?contains('-')>${createdBy?keep_before('-')}<#else>${createdBy}</#if></p></td>
+<td colspan="3" align="center"><#if record.custbody_bc_mullins_contact?contains('-')>${record.custbody_bc_mullins_contact?keep_before('-')}<#else>${record.custbody_bc_mullins_contact}</#if></td>
+        </tr>
+<tr style="border-bottom:0.5pt">
+<td colspan="3" style="background:#E5E4E2; border-right:0.5pt" align="center">MMW JOB #</td>
+<td colspan="3" style="background:#E5E4E2; border-right:0.5pt" align="center">JOB NAME</td>
+<td colspan="3" style="background:#E5E4E2; border-right:0.5pt" align="center">JOB ADDRESS </td>
+<td colspan="3" style="background:#E5E4E2;" align="center">COST CODE</td>
+</tr>
+<tr>
+<td colspan="3" style="border-right:0.5pt" align="center"><#if projectName?has_content>${projectName?keep_before("-")}</#if></td>
+<td colspan="3" style="border-right:0.5pt" align="center"><#if projectName?has_content>${projectName?keep_after("-")}</#if></td>
+<td colspan="3" style="border-right:0.5pt" align="center">${projectAddress?html?replace('&lt;br /&gt;',', ')}</td>
+<td colspan="3" align="center">${costCodeList?join(', ')}</td>
+        </tr>
+        </table>
+
+        <!-- Initialize -->
+<#assign taxTotal = 0>
+<#assign nonTaxCount = 0>
+
+
+<#assign itemList = record.item />
+
+       <!-- First pass: accumulate tax and count non-tax -->
+<#assign subtotalCalc = 0>
+<#list itemList as item>
+<#if item.description == 'Tax' || item.description?upper_case == 'TAXES'>
+<#assign taxTotal += item.amount?replace("[^0-9.]", "", "r")?number>
+<#else>
+<#assign nonTaxCount += 1>
+<#assign subtotalCalc += item.amount?replace("[^0-9.]", "", "r")?number>
+        </#if>
+        </#list>
+
+        <!-- Show table only if there are non-tax lines -->
+<#if nonTaxCount gt 0>
+<table style="width: 100%; border-left: .5pt; border-top: .5pt; border-right: .5pt">
+<tr style="border-bottom:0.5pt">
+    <td style="background:#E5E4E2; border-right:0.5pt" align="center" colspan="10">ITEM DESCRIPTION</td>
+    <td style="background:#E5E4E2; border-right:0.5pt" align="center" colspan="4">QUANTITY</td>
+    <td style="background:#E5E4E2; border-right:0.5pt" align="center" colspan="4">UNIT PRICE</td>
+    <td style="background:#E5E4E2; border-right:0.5pt" align="center" colspan="4">EXT. TOTAL</td>
+    <td style="background:#E5E4E2;" align="center" colspan="4">REQUIRED DATE</td>
+</tr>
+
+<#list itemList as item>
+<#if item.description?upper_case != 'TAXES' && item.description != 'Tax'>
+<tr style="border-bottom:0.5pt">
+    <td style="align: left; border-right:0.5pt" colspan="10">${item.description}</td>
+    <td style="align: center; border-right:0.5pt" colspan="4">${item.quantity}</td>
+    <td style="align: center; border-right:0.5pt" colspan="4">${item.rate}</td>
+    <td style="align: center; border-right:0.5pt" colspan="4">${item.amount}</td>
+    <td style="align: center" colspan="4">${item.expectedreceiptdate}</td>
+</tr>
+</#if>
+</#list>
+        </table>
+        </#if>
+
+<#if record.expense?has_content>
+<table style="width: 100%; border-left: .5pt; border-top: .5pt; border-right: .5pt"><!-- start expenses -->
+<#list record.expense as expense>
+<#if expense_index==0>
+<tr style="border-bottom:0.5pt">
+    <td style="background:#E5E4E2; border-right:0.5pt" align="center" colspan="12">ACCOUNT</td>
+    <td style="background:#E5E4E2; border-right:0.5pt" align="center" colspan="12">MEMO</td>
+    <td style="background:#E5E4E2; border-right:0.5pt" align="center" colspan="6">AMOUNT</td>
+    <td style="background:#E5E4E2;" align="center" colspan="6">DEPARTMENT</td>
+</tr>
+</#if>
+<tr style="border-bottom:0.5pt">
+<td style="align: left; border-right:0.5pt" colspan="12">${expense.account}</td>
+<td style="align: left; border-right:0.5pt" colspan="12">${expense.memo}</td>
+<td style="align: center; border-right:0.5pt" colspan="6">${expense.amount}</td>
+<td style="align: center" colspan="6">${expense.department}</td>
+</tr>
+        </#list><!-- end expenses -->
+        </table>
+        </#if>
+
+<table width="100%">
+<tr>
+    <td colspan="16">&nbsp;</td>
+    <td colspan="3" border="0.5pt">Subtotal</td>
+<td colspan="4" border="0.5pt" align="right">$${subtotalCalc?string(",##0.00")}</td></tr>
+<tr>
+    <td colspan="16">&nbsp;</td>
+    <td colspan="3" border="0.5pt">Tax</td>
+    <td colspan="4" border="0.5pt" align="right">$${taxTotal?number?string(",##0.####")}</td>
+</tr>
+<tr>
+    <td colspan="16">&nbsp;</td>
+    <td colspan="3" border="0.5pt">Total</td>
+    <td colspan="4" border="0.5pt" align="right">${record.total}</td>
+</tr>
+</table>
+
+<table width="100%" style="border: 0.5pt">
+<tr>
+    <td colspan="10"><b>PO ACCEPTED BY:</b></td>
+    <td colspan="10"><b>PO ISSUED BY: <#if createdBy?contains('-')>${createdBy?keep_before('-')}<#else>${createdBy}</#if></b></td>
+</tr>
+        </table>
+
+        <!-- MULLINS T AND C -->
+
+<table width="100%" style="page-break-inside: avoid;">
+<tr>
+    <td colspan="20" align="center">
+        <p style="text-align: center">TERMS AND CONDITIONS</p>
+    </td>
+</tr>
+<tr>
+    <td colspan="20">
+        <p style="text-align: justify; font-size: 7pt">
+            ${subsidiary.custrecord_bc_po_tc}
+        </p>
+    </td>
+</tr>
+</table>
+
+<#elseif subsidiary.id == "40">
+<!-- =====================================================================
+     NTD MECHANICAL Subsidiary (id: 40) – BODY
+     ===================================================================== -->
+<#assign ntdSubtotalCalc = 0>
+<table class="ntd-items" style="width: 100%;">
+    <thead>
+        <tr>
+            <th width="8%">QTY</th>
+            <th width="10%">UNITS</th>
+            <th width="57%">DESCRIPTION</th>
+            <th width="11%">PRICE</th>
+            <th width="14%">EXTENSION</th>
+        </tr>
+    </thead>
+
+    <#if record.item?has_content>
+        <#list record.item as item>
+            <#assign ntdQtyN  = toNum(item.quantity)>
+            <#assign ntdRateN = toNum(item.rate)>
+            <#assign ntdAmtN  = toNum(item.amount)>
+            <#assign ntdSubtotalCalc = ntdSubtotalCalc + ntdAmtN>
+            <tr>
+                <td align="center"><#if ntdQtyN != 0>${ntdQtyN?string(",##0.00")}</#if></td>
+                <td align="center">${item.units}</td>
+                <td align="left">${item.description?replace("\n", "<br />")}</td>
+                <td align="right"><#if ntdAmtN != 0>${ntdRateN?string(",##0.00")}</#if></td>
+                <td align="right"><#if ntdAmtN != 0>${ntdAmtN?string(",##0.00")}</#if></td>
+            </tr>
+        </#list>
+    </#if>
+
+    <#if record.expense?has_content>
+        <#list record.expense as expense>
+            <#assign ntdExpAmtN = toNum(expense.amount)>
+            <#assign ntdSubtotalCalc = ntdSubtotalCalc + ntdExpAmtN>
+            <tr>
+                <td align="center">&nbsp;</td>
+                <td align="center">&nbsp;</td>
+                <td align="left"><#if expense.memo?has_content>${expense.memo}<#else>${expense.account}</#if></td>
+                <td align="right">&nbsp;</td>
+                <td align="right">${ntdExpAmtN?string(",##0.00")}</td>
+            </tr>
+        </#list>
+    </#if>
+</table>
+
+<#if record.subtotal?has_content>
+    <#assign ntdSubtotalN = toNum(record.subtotal)>
+<#else>
+    <#assign ntdSubtotalN = ntdSubtotalCalc>
+</#if>
+<#assign ntdTotalN = toNum(record.total)>
+
+<table class="ntd-wrap" style="width: 100%; margin-top: 8px; page-break-inside: avoid;">
+    <tr>
+        <td width="62%" vertical-align="top">
+            <table class="ntd-wrap" style="width: 100%;">
+                <tr>
+                    <td width="22%" vertical-align="top" style="font-weight: bold; font-size: 8.5pt; background-color: ${ntdGrid}; border: 0.75px solid ${ntdGrid}; padding: 1px 3px;">PO WRITER</td>
+                    <td width="78%" style="padding: 0px 6px;">&nbsp;</td>
+                </tr>
+            </table>
+        </td>
+        <td width="6%">&nbsp;</td>
+        <td width="32%">
+            <table class="ntd-totals" style="width: 100%;">
+                <tr><td class="tlbl" width="40%">SUBTOTAL</td><td class="tval" width="60%">${ntdSubtotalN?string(",##0.00")}</td></tr>
+                <tr><td class="tlbl">TAX</td><td class="tval">${ntdTaxAmt?string(",##0.00")}</td></tr>
+                <tr><td class="tlbl">TOTAL</td><td class="tval">${ntdTotalN?string(",##0.00")}</td></tr>
+            </table>
+        </td>
+    </tr>
+</table>
+
+<table class="ntd-terms" style="width: 100%; margin-top: 30px; page-break-inside: avoid;">
+    <tr><td>1.&nbsp; TERMS - Pay when paid, Invoices received after the 20th of the month shall be considered in the following month.</td></tr>
+    <tr><td>2.&nbsp; Unless stated, FOB jobsite on shipping.</td></tr>
+    <tr><td>3.&nbsp; NTDW will not accept invoices 60 days after shipping.</td></tr>
+    <tr><td>4.&nbsp; Vendor is responsible for equipment and materials as enumerated per Plans, Specs, Addendums, ASI's etc. and includes but is not limited to quantities of items bid and /or listed herein required to complete the project.</td></tr>
+    <tr><td>5.&nbsp; Furnish electronic copy of submittals and IOM's. Payment shall not be processed until this data is received.</td></tr>
+    <tr><td>6.&nbsp; All items listed meet normal lead times unless noted.</td></tr>
+    <tr><td>7.&nbsp; PO binding unless notified within 10 days.</td></tr>
+    <tr><td>8.&nbsp; Materials and equipment shall meet building standards.</td></tr>
+    <tr><td>9.&nbsp; Freight carrier must notify this office at ${subsidiary.addrphone} 24 hours prior to delivery of material. Failure to do so will result in a charge to the manufacturer.</td></tr>
+    <tr><td>10. Additions, deletions, and/or returned items will be invoiced and/or credited without restocking charges according to the above unit price structure.</td></tr>
+</table>
+<!-- ===================== END NTD MECHANICAL ===================== -->
+
+<#else>
+<table align="left" border="0" width="100%">
+<tr>
+    <td class="addressheader" colspan="6"><b>${record.billaddress@label}</b></td>
+    <td>&nbsp;</td>
+    <td class="addressheader" colspan="6"><b>${record.shipaddress@label}</b></td>
+</tr>
+<tr>
+    <td class="address" colspan="6"><span style="color:#666666;">${record.billaddress}</span></td>
+    <td>&nbsp;</td>
+    <td class="address" colspan="6"><span style="color:#666666;">${record.shipaddress}</span></td>
+</tr>
+</table>
+
+<table align="left" border="0" class="itemtable" width="100%">
+<thead>
+    <tr>
+        <th colspan="8" style="align: left;">${record.tranid@label}</th>
+        <th colspan="9" style="align: center;">${record.trandate@label}</th>
+        <th colspan="7" style="align: center;">${record.total@label}</th>
+        <td class="item" colspan="13">&nbsp;</td>
+    </tr>
+</thead>
+<tr>
+    <td colspan="8" style="align: left;"><span style="color:#666666;">${record.tranid}</span></td>
+    <td colspan="9" style="align: center;"><span style="color:#666666;">${record.trandate}</span></td>
+    <td colspan="7" style="align: center;"><span style="color:#666666;">${record.total}</span></td>
+    <td class="item" colspan="13">&nbsp;</td>
+</tr>
+</table>
+
+<table align="left" border="0" class="itemtable" width="100%">
+<thead>
+    <tr>
+        <th colspan="8" style="align: left;">${record.duedate@label}</th>
+        <th colspan="9" style="align: left;">Purchase Contract</th>
+        <th colspan="7" style="align: left;">Vendor Contact</th>
+        <th colspan="6" style="align: left;">Phone</th>
+        <th colspan="7" style="align: left;">Email</th>
+    </tr>
+</thead>
+<tr>
+    <td colspan="8"><span style="color:#666666;">${record.duedate}</span></td>
+    <td colspan="9" style="align: left;"><span style="color:#666666;">${record.purchasecontract}</span></td>
+    <td colspan="7"><span style="color:#666666;">${record.entity}</span></td>
+    <td colspan="6"><span style="color:#666666;">${record.entity.phone}</span></td>
+    <td colspan="7"><span style="color:#666666;">${record.entity.email}</span></td>
+</tr>
+</table>
+<#if record.item?has_content>
+<table align="left" class="itemtable" width="100%"><!-- start items --><#list record.item as item><#if item_index==0>
+<thead>
+    <tr>
+        <th style="align: left;width:20%">${item.item@label}</th>
+        <th style="align: left;width:35%">${item.description@label}</th>
+        <th style="align: right;;width:10%">${item.quantity@label}</th>
+        <th style="align: left;;width:10%">${item.units@label}</th>
+        <th style="align: right;;width:10%">${item.rate@label}</th>
+        <th style="align: right;;width:15%">${item.amount@label}</th>
+    </tr>
+</thead>
+</#if>
+<tr style="background-color: ${((item_index % 2)==0)?string('#ffffff', '#f0f0f0')};">
+<td ><span style="color:#666666;">${item.item}</span></td>
+<td ><span style="color:#666666;">${item.description}</span></td>
+<td  style="align: right;"><span style="color:#666666;">${item.quantity}</span></td>
+<td ><span style="color:#666666;">${item.units}</span></td>
+<td  style="align: right;"><span style="color:#666666;">${item.rate}</span></td>
+<td  style="align: right;"><span style="color:#666666;">${item.amount}</span></td>
+</tr>
+        </#list><!-- end items -->
+        </table>
+        </#if>
+<hr />
+<table align="left" border="0" width="100%">
+<tr>
+    <td colspan="24">&nbsp;</td>
+    <td colspan="6" style="align: right;"><b><span class="total">${record.total@label}</span></b></td>
+    <td align="right" colspan="7"><b><span class="total">${record.total}</span></b></td>
+</tr>
+</table>
+        </#if>
+
+        </body>
+        </pdf>
