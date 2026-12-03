@@ -128,6 +128,20 @@
     </#if>
   </table>
 
+<#if !showSignatures>
+  <table style="width: 250pt; margin-top: 8pt;" align="left">
+    <tr>
+      <td class="b"
+          style="width: 75pt; border: 1pt solid #000000; background-color: #eeeeee; padding: 3pt;">
+        PO WRITER
+      </td>
+      <td style="width: 175pt; border: 1pt solid #000000; padding: 3pt;">
+        <#if (d.poWriter!"")?trim?has_content>${d.poWriter?trim?html}<#else>&nbsp;</#if>
+      </td>
+    </tr>
+  </table>
+</#if>
+
 <#if showSignatures>
   <!-- ===== Disclaimer ===== -->
   <table style="margin-top: 4pt; border-top: 1pt solid #e00000; border-bottom: 1pt solid #e00000;">
