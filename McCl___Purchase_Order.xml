@@ -1,2074 +1,681 @@
-<?xml version="1.0"?>
-<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<?xml version="1.0"?><!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
 <pdf>
-  <head>
-    <link name="NotoSans" type="font" subtype="truetype" src="${nsfont.NotoSans_Regular}"
-      src-bold="${nsfont.NotoSans_Bold}" src-italic="${nsfont.NotoSans_Italic}"
-      src-bolditalic="${nsfont.NotoSans_BoldItalic}" bytes="2" />
-    <#if .locale == "zh_CN">
-    <link name="NotoSansCJKsc" type="font" subtype="opentype"
-      src="${nsfont.NotoSansCJKsc_Regular}" src-bold="${nsfont.NotoSansCJKsc_Bold}" bytes="2" />
-    <#elseif .locale == "zh_TW">
-    <link name="NotoSansCJKtc" type="font" subtype="opentype"
-      src="${nsfont.NotoSansCJKtc_Regular}" src-bold="${nsfont.NotoSansCJKtc_Bold}" bytes="2" />
-    <#elseif .locale == "ja_JP">
-    <link name="NotoSansCJKjp" type="font" subtype="opentype"
-      src="${nsfont.NotoSansCJKjp_Regular}" src-bold="${nsfont.NotoSansCJKjp_Bold}" bytes="2" />
-    <#elseif .locale == "ko_KR">
-    <link name="NotoSansCJKkr" type="font" subtype="opentype"
-      src="${nsfont.NotoSansCJKkr_Regular}" src-bold="${nsfont.NotoSansCJKkr_Bold}" bytes="2" />
-    <#elseif .locale == "th_TH">
-      <link name="NotoSansThai" type="font" subtype="opentype"
-        src="${nsfont.NotoSansThai_Regular}" src-bold="${nsfont.NotoSansThai_Bold}"
-        bytes="2" />
+<#-- Feldkamp only: use subsidiary.id, matching the existing NTD routing. -->
+<#if ((subsidiary.id)!"")?string == "12">
+<#assign letterheadUrl = "https://6962009-sb2.app.netsuite.com/core/media/media.nl?id=614012&c=6962009_SB2&h=Y2FU4jPPqvEjoIHRmw-g-fWlSVPUJMgOj-dEAD8LmUP9gue-">
+<#function yesNo value>
+  <#if value?is_boolean><#return value?string("Yes", "No")></#if>
+  <#if ["T", "TRUE", "YES", "Y", "1"]?seq_contains(value?string?trim?upper_case)><#return "Yes"></#if>
+  <#return "No">
+</#function>
+<#assign job = (record.cseg_bc_project)!"">
+<#-- If the project is line-only, show all distinct projects rather than silently choosing one. -->
+<#if !job?has_content>
+  <#assign projects = []>
+  <#list (record.item)![] as line>
+    <#assign project = (line.cseg_bc_project)!"">
+    <#if project?has_content && !projects?seq_contains(project)><#assign projects = projects + [project]></#if>
+  </#list>
+  <#list (record.expense)![] as line>
+    <#assign project = (line.cseg_bc_project)!"">
+    <#if project?has_content && !projects?seq_contains(project)><#assign projects = projects + [project]></#if>
+  </#list>
+  <#assign job = projects?join(", ")>
+</#if>
+<#assign phone = "">
+<#if ((subsidiary.mainaddress)!{})?is_hash><#assign phone = (subsidiary.mainaddress.addrphone)!""></#if>
+<#if !phone?has_content><#assign phone = (subsidiary.addrphone)!""></#if>
+<#if !phone?has_content><#assign phone = (subsidiary.phone)!""></#if>
+<#if !phone?has_content><#assign phone = "(513) 870-0601"></#if>
+<#assign fax = (subsidiary.fax)!"">
+<#if !fax?has_content><#assign fax = "(513) 870-0578"></#if>
+<head>
+  <macrolist>
+    <macro id="poheader">
+      <table width="100%"><tr><td height="98pt" align="right">
+        <#if !letterheadUrl?has_content && (subsidiary.logo)?has_content>
+          <img src="${subsidiary.logo@url}" width="190pt" height="90pt" />
+        </#if>
+      </td></tr></table>
+      <table width="100%"><tr><td align="center" font-size="20pt"><b>PURCHASE ORDER</b></td></tr></table>
+      <table width="100%"><tr>
+        <td width="80%">Feldkamp Mechanical<br />
+          <#if ((subsidiary.mainaddress)!{})?is_hash && (subsidiary.mainaddress.addr1)?has_content>
+            ${subsidiary.mainaddress.addr1}<br />
+            <#if (subsidiary.mainaddress.addr2)?has_content>${subsidiary.mainaddress.addr2}<br /></#if>
+            ${(subsidiary.mainaddress.city)!""}, ${(subsidiary.mainaddress.state)!""} ${(subsidiary.mainaddress.zip)!""}<br />
+          <#else>10036 Springfield Pike<br />Cincinnati, OH 45215<br /></#if>
+          Phone: ${phone}<br />Fax: ${fax}
+        </td>
+        <td width="20%" align="right">Page: <pagenumber /></td>
+      </tr></table>
+    </macro>
+    <macro id="pofooter">
+      <#if !letterheadUrl?has_content>
+        <table width="100%" style="border-top: 0.5pt solid #666; font-size: 8pt; color: #555;">
+          <tr><td align="center">10036 Springfield Pike, Cincinnati, OH 45215 | info@feldkampmechanical.com</td></tr>
+          <tr><td align="center">${phone} | (F) ${fax}</td></tr>
+        </table>
+      </#if>
+    </macro>
+  </macrolist>
+  <style type="text/css">
+    * { font-family: Times, serif; }
+    table { font-size: 11pt; table-layout: fixed; }
+    td { padding: 2pt 4pt; vertical-align: top; }
+    .grid { border-collapse: collapse; }
+    .grid th { font-size: 9pt; background-color: #ffc000; border: 0.5pt solid #000; padding: 4pt; font-weight: bold; text-align: center; vertical-align: middle; }
+    .grid td { border: 0.5pt solid #000; }
+    .side { background-color: #ffc000; font-size: 9pt; }
+    .totals td { padding: 2pt 4pt; }
+  </style>
+</head>
+<body size="Letter" padding="0.40in 0.45in 0.60in 0.45in" header="poheader" header-height="2.85in" footer="pofooter" footer-height="0.38in"
+  <#if letterheadUrl?has_content>background-image="${letterheadUrl?xml}" background-image-dpi="120" background-image-position="top left"</#if>>
+  <table width="100%" style="margin-bottom: 20pt;">
+    <tr>
+      <td width="5%" class="side" align="center">O<br />R<br />D<br />E<br />R<br /><br />T<br />O</td>
+      <td width="45%">${record.billaddress}<br /><br />
+        <#if record.entity?is_hash && (record.entity.phone)?has_content>Phone: ${record.entity.phone}<br /></#if>
+        <#if record.entity?is_hash && (record.entity.fax)?has_content>Fax: ${record.entity.fax}</#if>
+      </td>
+      <td width="5%" class="side" align="center">S<br />H<br />I<br />P<br /><br />T<br />O</td>
+      <td width="45%">${record.shipaddress}</td>
+    </tr>
+  </table>
+  <table width="100%" class="grid">
+    <tr><th width="27%">P.O. NUMBER &amp; DATE</th><th width="13%">BUYER</th><th width="22%">VENDOR</th><th width="15%">TERMS</th><th width="23%">SHIP VIA</th></tr>
+    <tr><td>${record.tranid} &#160; ${record.trandate}</td><td>${(record.custbody_bc_buyer)!""}</td><td>${record.entity}</td><td>${(record.terms)!""}</td><td>${(record.shipmethod)!""}</td></tr>
+  </table>
+  <table width="100%"><tr><td>Job: ${job}</td></tr></table>
+  <table width="100%" class="grid">
+    <thead><tr><th width="46%">DESCRIPTION</th><th width="15%">REQUIRED<br />DATE</th><th width="12%">QUANTITY</th><th width="13%">UNIT<br />PRICE</th><th width="14%">EXT.<br />COST</th></tr></thead>
+    <#list (record.item)![] as item>
+      <tr><td>${(item.description)!""}</td><td align="center">${(item.expectedreceiptdate)!""}</td><td align="right">${(item.quantity)!""}<#if (item.units)?has_content> ${item.units}</#if></td><td align="right">${(item.rate)!""}</td><td align="right">${(item.amount)!""}</td></tr>
+    </#list>
+    <#-- Expense-only/subcontract POs retain the same grid and totals. -->
+    <#list (record.expense)![] as expense>
+      <tr><td>${(expense.memo)!""}</td><td></td><td></td><td></td><td align="right">${(expense.amount)!""}</td></tr>
+    </#list>
+  </table>
+  <table width="100%" class="totals" style="margin-top: 4pt; page-break-inside: avoid;">
+    <tr><td width="70%"></td><td width="16%" align="right">Sales Tax</td><td width="14%" align="right"><#if (record.taxtotal)?has_content>${record.taxtotal}<#else>0.00</#if></td></tr>
+    <tr><td></td><td align="right"><b>Total</b></td><td align="right"><b>${record.total}</b></td></tr>
+  </table>
+  <table width="100%" style="margin-top: 15pt; page-break-inside: avoid;">
+    <tr><td>Hold for approval: ${yesNo((record.custbody_fk_hold_for_approval)!false)}</td></tr>
+    <tr><td>Tax exempt: ${yesNo((record.custbody_fk_tax_exempt)!false)}</td></tr>
+    <tr><td>Please give ____ hours' notice before delivery 513-870-0601</td></tr>
+    <tr><td style="padding-top: 14pt;" align="center"><span background-color="#ffff00" font-size="9pt">PLEASE LIST PO NUMBER AND JOB NAME ON INVOICING TO RECEIVE PROPER PAYMENT</span></td></tr>
+  </table>
+</body>
+<#else>
+<#-- ORIGINAL NON-FELDKAMP TEMPLATE: preserved unchanged below. -->
+<#--
+  Purchase Order – multi-layout template
+    * Subsidiary 40  -> NTD Mechanical PO layout
+    * All others     -> McClintock Electric PO + Subcontractor Agreement
+
+  McClintock FIELD MAPPING:
+    projectName  -> BlueCollar Project segment on the PO header (cseg_bc_project)
+    customerName -> record.cseg_bc_project.custrecord_bc_proj_customer
+                    (wrapped in attempt/recover so the PDF still prints if the join doesn't resolve)
+-->
+
+<#-- ===================== LAYOUT SWITCH ===================== -->
+<#assign isNTD = (subsidiary.id?has_content && subsidiary.id?string == "40")>
+
+<#-- NTD grid color: header/label backgrounds AND all cell borders use this one value -->
+<#assign ntdGrid = "#e6e6e6">
+
+<#-- Helper (NTD): turn a NetSuite currency/number/string into a number -->
+<#function toNum v>
+    <#if !v?has_content><#return 0></#if>
+    <#local raw = v?string>
+    <#local s = raw?replace("[^0-9.\\-]", "", "r")>
+    <#if !s?has_content || s == "-" || s == "."><#return 0></#if>
+    <#local n = s?number>
+    <#if raw?contains("(")><#local n = -n></#if>
+    <#return n>
+</#function>
+
+<#if isNTD>
+  <#-- ===================== NTD (SUB 40) HEADER-LEVEL VALUES ===================== -->
+
+  <#-- JOB #: header project number, fallback to first line project text before "-" -->
+  <#assign jobNo = ''>
+  <#attempt>
+    <#if record.cseg_bc_project?has_content && record.cseg_bc_project.custrecord_bc_proj_number?has_content>
+      <#assign jobNo = record.cseg_bc_project.custrecord_bc_proj_number>
     </#if>
-    <macrolist>
-      <macro id="nlheader">
-        <table class="header" style="width: 100%;">
-          <tr>
-            <td rowspan="3">
-              <#if subsidiary.logo?length != 0>
-              <@filecabinet nstype="image" style="float:left; margin:0px; width:100px; height:100px;"  src="${subsidiary.logo}" />
+  <#recover>
+    <#assign jobNo = ''>
+  </#attempt>
+  <#if !jobNo?has_content && record.item?has_content>
+    <#list record.item as item>
+      <#if !jobNo?has_content && item.cseg_bc_project?has_content>
+        <#assign projTxt = item.cseg_bc_project?string>
+        <#if projTxt?contains("-")>
+          <#assign jobNo = projTxt?keep_before("-")?trim>
+        <#else>
+          <#assign jobNo = projTxt?trim>
+        </#if>
+      </#if>
+    </#list>
+  </#if>
+
+  <#-- PO WRITER -->
+  <#assign createdBy = record.employee!''>
+  <#if createdBy?has_content && createdBy?contains('-')>
+    <#assign poWriter = createdBy?keep_before('-')?trim>
+  <#else>
+    <#assign poWriter = createdBy>
+  </#if>
+
+  <#-- TAX -->
+  <#assign taxAmt = 0>
+  <#if record.taxtotal?has_content>
+    <#assign taxAmt = toNum(record.taxtotal)>
+  </#if>
+
+  <#-- SHIP TO: the Ship-To Suitelet loads this PO by internal id, reads the FIRST item line's
+       cseg_bc_project, finds the first customrecord_bc_project_address (lowest internal id)
+       and returns custrecord_bc_address_address. -->
+  <#-- Suitelet EXTERNAL URL, ending at &ns-at=...  (the template appends &poid=<id>) -->
+  <#assign ntdShipToSuiteletUrl = "https://6962009-sb2.extforms.netsuite.com/app/site/hosting/scriptlet.nl?script=5274&deploy=1&compid=6962009_SB2&ns-at=AAEJ7tMQ3SJiAZNNYcb9lb0ht0t5WlXTfWLXAtPi-iX9EYsNeJ4">
+  <#-- PO internal id as plain digits (no locale commas) -->
+  <#assign ntdPoId = ''>
+  <#if record.id?has_content>
+    <#assign ntdPoId = (record.id?is_number)?then(record.id?c, record.id?string)?replace("[^0-9]", "", "r")>
+  </#if>
+
+  <#-- PO Writer signature: URL is written directly in the <img> tag in the body (search "PO WRITER").
+       File 604696 must be "Available Without Login" in the File Cabinet. -->
+
+<#else>
+  <#-- ===================== McCLINTOCK HEADER-LEVEL VALUES ===================== -->
+  <#assign projectName  = record.cseg_bc_project!"">
+  <#assign customerName = "">
+  <#attempt>
+    <#assign customerName = record.cseg_bc_project.custrecord_bc_proj_customer!"">
+  <#recover>
+    <#assign customerName = "">
+  </#attempt>
+  <#assign subName = subsidiary.legalname!"">
+  <#if !subName?has_content><#assign subName = subsidiary.name!""></#if>
+  <#if !subName?has_content><#assign subName = companyInformation.companyname></#if>
+  <#assign subAddr = subsidiary.mainaddress_text!"">
+  <#if !subAddr?has_content><#assign subAddr = companyInformation.mainaddress_text></#if>
+  <#assign logoUrl = "">
+  <#if subsidiary.logo?has_content && subsidiary.logo?length != 0>
+    <#assign logoUrl = subsidiary.logo@url>
+  <#elseif companyInformation.logoUrl?has_content>
+    <#assign logoUrl = companyInformation.logoUrl>
+  </#if>
+</#if>
+
+<head>
+<#if isNTD>
+  <#-- ===================== NTD (SUB 40) MACROS + STYLES ===================== -->
+  <macrolist>
+    <macro id="nlheader">
+      <table class="hdr" style="width: 100%;">
+        <tr>
+          <td width="32%" rowspan="2" vertical-align="middle">
+            <#if subsidiary.logo?length != 0>
+              <img src="${subsidiary.pagelogo@url}" style="width: 160px; height: 110px;" />
+            <#elseif companyInformation.logoUrl?length != 0>
+              <img src="${companyInformation.logoUrl}" style="width: 160px; height: 110px;" />
+            </#if>
+          </td>
+          <td width="36%" align="center" vertical-align="top">
+            <p align="center" style="font-size: 18pt; font-weight: bold; margin: 0px;">PURCHASE ORDER</p>
+          </td>
+          <td width="32%">&nbsp;</td>
+        </tr>
+        <tr>
+          <td align="center" vertical-align="top">
+            <p align="center" style="font-size: 7pt; font-weight: bold; line-height: 150%; margin: 0px;">
+              ${subsidiary.addr1} ${subsidiary.addr2}, ${subsidiary.city} ${subsidiary.state} ${subsidiary.zip}<br />
+              Office: ${subsidiary.addrphone}<br />
+              TACLA65973C / M40800
+            </p>
+          </td>
+          <td align="right" vertical-align="top">
+            <table class="info" style="width: 100%;">
+              <tr><td class="lbl" width="35%">DATE:</td><td class="val" width="65%">${record.trandate}</td></tr>
+              <tr><td class="lbl">PO #</td><td class="val">${record.tranid}</td></tr>
+              <tr><td class="lbl">JOB #</td><td class="val">${jobNo}</td></tr>
+              <tr><td class="lbl">SHIP VIA</td><td class="val">${record.custbody_bc_via}</td></tr>
+              <tr><td class="lbl">DEL DATE:</td><td class="val">${record.duedate}</td></tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+
+      <table style="width: 100%; margin-top: 10px;">
+        <tr>
+          <td width="37%" style="padding: 0px;">
+            <table class="addrbox" style="width: 100%;">
+              <tr><td class="boxhead" colspan="3">VENDOR</td></tr>
+              <tr><td colspan="3" class="boxline">${record.entity}</td></tr>
+              <#if record.billaddr1?has_content>
+                <tr><td colspan="3" class="boxline">${record.billaddr1}</td></tr>
+                <tr><td colspan="3" class="boxline">&nbsp;</td></tr>
+                <tr>
+                  <td class="boxline" width="50%">${record.billcity}</td>
+                  <td class="boxline" width="15%">${record.billstate}</td>
+                  <td class="boxline" width="35%">${record.billzip}</td>
+                </tr>
+              <#else>
+                <tr><td colspan="3" class="boxline">${record.billaddress}</td></tr>
               </#if>
-            </td>
-            <td align="right" style="text-align:right; vertical-align:middle;">
-              <table style="width:100%; border-collapse:collapse; text-align:right;">
-                <tr>
-                  <td style="font-family:NotoSans; font-size:10pt;" align="right">
-                    <b>${record.subsidiary?upper_case}</b>
-                  </td>
-                </tr>
+              <tr><td colspan="3" class="boxline"><span style="font-size: 7pt;">PHONE</span>&nbsp;&nbsp;${record.entity.phone}</td></tr>
+              <tr><td colspan="3" class="boxline" style="padding-bottom: 4px;"><span style="font-size: 7pt;">FAX</span>&nbsp;&nbsp;${record.entity.fax}</td></tr>
+            </table>
+          </td>
+          <td width="26%">&nbsp;</td>
+          <td width="37%" style="padding: 0px;">
+            <table class="addrbox" style="width: 100%;">
+              <tr><td class="boxhead" colspan="3">SHIP TO</td></tr>
+              <tr>
+                <td colspan="3" class="boxline">
+                  <#-- 1) Project address from the Suitelet (returns an empty FreeMarker comment when none)
+                       2) else the PO ship-to address
+                       3) else blank - never prints "null" -->
+                  <#assign ntdShipToHtml = "">
+                  <#if ntdPoId?has_content>
+                    <#assign ntdShipToHtml><#include ntdShipToSuiteletUrl + "&poid=" + ntdPoId /></#assign>
+                    <#assign ntdShipToHtml = ntdShipToHtml?trim>
+                  </#if>
+                  <#if !ntdShipToHtml?has_content || ntdShipToHtml?lower_case == "null">
+                    <#assign ntdShipToHtml = (record.shipaddress!"")?string?trim>
+                  </#if>
+                  <#if ntdShipToHtml?has_content && ntdShipToHtml?lower_case != "null">${ntdShipToHtml}<#else>&nbsp;</#if>
+                </td>
+              </tr>
+              <tr><td colspan="3" class="boxline">&nbsp;</td></tr>
+              <tr><td colspan="3" class="boxline" style="padding-bottom: 4px;">&nbsp;</td></tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </macro>
+  </macrolist>
 
+  <style type="text/css">
+    * { font-family: sans-serif; }
+    table { font-size: 9pt; table-layout: fixed; border-collapse: collapse; }
+    td { padding: 1px 4px 1px 4px; }
+    table.hdr td { padding: 0px; }
+    table.info td { border: 0.75px solid ${ntdGrid}; font-size: 8.5pt; padding: 1px 3px 1px 3px; }
+    table.info td.lbl { background-color: ${ntdGrid}; }
+    table.info td.val { text-align: center; }
+    table.addrbox { border: 0.75px solid ${ntdGrid}; }
+    td.boxhead { background-color: ${ntdGrid}; border-bottom: 0.75px solid ${ntdGrid}; font-weight: bold; font-size: 8.5pt; text-align: center; padding: 1px; }
+    td.boxline { font-size: 9.5pt; padding: 0px 8px 0px 8px; }
+    table.items th { background-color: ${ntdGrid}; border: 0.75px solid ${ntdGrid}; font-weight: bold; font-size: 8.5pt; text-align: center; padding: 1px 3px 1px 3px; }
+    table.items td { font-size: 9.5pt; padding: 3px 4px 3px 4px; vertical-align: top; }
+    table.totals td { border: 0.75px solid ${ntdGrid}; font-size: 8.5pt; padding: 1px 3px 1px 3px; }
+    table.totals td.tlbl { background-color: ${ntdGrid}; font-weight: bold; text-align: right; }
+    table.totals td.tval { text-align: right; }
+    table.terms td { font-size: 8pt; padding: 0px 2px 1px 2px; }
+  </style>
 
-                <tr>
-                  <td style="font-family:NotoSans; font-size:10pt;" align="right">
-                    115 Greenway Blvd
-                  </td>
-                </tr>
-                <tr>
-                  <td style="font-family:NotoSans; font-size:10pt;" align="right">
-                    Carrollton, GA 30117
-                  </td>
-                </tr>
-                <tr>
-                  <td style="font-family:NotoSans; font-size:10pt;" align="right">
-                    Phone: (770) 836-2887 | Fax: 770-836-2737
-                  </td>
-                </tr>
-                <tr>
-                  <td style="font-family:NotoSans; font-size:10pt;" align="right">
-                    www.mullins-mechanical.com
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-        </table>
-        <hr />
-      </macro>
-      <macro id="nlfooter">
-        <!-- Light blue horizontal line -->
-        <!-- <hr
-          style="border: 0; border-top: 2px solid #99ccff; margin-top: 5px; margin-bottom: 5px;" /> -->
+<#else>
+  <#-- ===================== McCLINTOCK MACROS + STYLES ===================== -->
+  <macrolist>
+    <macro id="nlfooter">
+      <table class="footer"><tr>
+        <td align="left">Purchase Order ${record.tranid}</td>
+        <td align="right">Page <pagenumber/> of <totalpages/></td>
+      </tr></table>
+    </macro>
+  </macrolist>
+  <style type="text/css">
+    * { font-family: sans-serif; }
+    body { font-size: 9pt; color: #2B2B2B; }
+    table { width: 100%; border-collapse: collapse; }
+    td, th { padding: 0; vertical-align: top; }
 
-        <table class="footer" style="width: 100%; padding-top: 10px;">
-          <tr>
-            <td style="padding-left: 10px;">Long Form</td>
-            <td align="right">
-              <pagenumber /> of <totalpages />
-            </td>
-          </tr>
-          <tr>
-            <td style="padding-left: 10px;">Subcontract Document</td>
-            <td align="right">
-            </td>
-          </tr>
-        </table>
-      </macro>
+    .accent-bar { background-color: #1F3A5F; height: 4px; }
+    .doc-title { font-size: 22pt; font-weight: bold; color: #1F3A5F; text-align: right; }
+    .po-num { font-size: 14pt; font-weight: bold; color: #2B2B2B; text-align: right; padding-top: 2px; }
+        .sub-name { font-size: 11pt; font-weight: bold; color: #1F3A5F; padding-top: 6px; }
+    .sub-addr { font-size: 9pt; color: #4A4A4A; line-height: 130%; }
 
-    </macrolist>
-    <style> * { <#if .locale == "zh_CN"> font-family: NotoSans, NotoSansCJKsc, sans-serif; <#elseif .locale == "zh_TW"> font-family: NotoSans,
-      NotoSansCJKtc, sans-serif; <#elseif .locale == "ja_JP"> font-family: NotoSans, NotoSansCJKjp, sans-serif; <#elseif .locale == "ko_KR"> font-family:
-      NotoSans, NotoSansCJKkr, sans-serif; <#elseif .locale == "th_TH"> font-family: NotoSans, NotoSansThai, sans-serif; <#else>
-      font-family: NotoSans, sans-serif;
-      </#if> } table { font-size: 9pt;
-      table-layout: fixed; } th { font-weight: bold; font-size: 8pt; vertical-align: middle;
-      padding: 5px 6px 3px; background-color: #e3e3e3; color: #333333; } td { padding: 4px 6px; } td
-      p { align:left } b { font-weight: bold; color: #333333; } table.header td { padding: 0;
-      font-size: 10pt; } table.footer td { padding: 0; font-size: 8pt; } table.itemtable th {
-      padding-bottom: 10px; padding-top: 10px; } table.body td { padding-top: 2px; } table.total {
-      page-break-inside: auto; } tr.totalrow { background-color: #e3e3e3; line-height: 200%; }
-      td.totalboxtop { font-size: 12pt; background-color: #e3e3e3; } td.addressheader { font-size:
-      8pt; padding-top: 6px; padding-bottom: 2px; } td.address { padding-top: 0; } a { color:
-      #0066CC; text-decoration: underline; } td.totalboxmid { font-size: 28pt; padding-top: 20px;
-      background-color: #e3e3e3; } td.totalboxbot { background-color: #e3e3e3; font-weight: bold; }
-      span.title { font-size: 28pt; } span.number { font-size: 16pt; } span.itemname { font-weight:
-      bold; line-height: 150%; } hr { width: 100%; color: #d3d3d3; background-color: #d3d3d3;
-      height: 1px; } .article-title { align:center; font-weight:bold; text-decoration:underline; height: 25px}
-      .clause { font-size:11pt; page-break-inside: avoid; } .clause tr { page-break-inside: avoid;
-      keep-together: false; } .clause td { vertical-align:top; padding:2pt 0; page-break-inside:
-      avoid; keep-together: false; } .new { font-size:10pt; page-break-inside: auto; } .new td {
-      vertical-align:top; padding-left:20pt; line-height: 15; page-break-inside: auto;
-      keep-together: false; } .bullet { width:30pt; font-weight:bold; } .radio-circle { font-size:
-      20pt; line-height: 2; vertical-align: middle; } .stack { width:100%; border-collapse:collapse;
-      margin:4pt 0; } .stack td { border:0.5pt solid #c8c8c8; background-color:#efefef; padding:4pt
-      6pt; } .muted { color:#555555; } .para { line-height: 12pt; } .para b { font-weight: bold; }
-      .sig-label { font-size: 7pt; text-transform: uppercase; letter-spacing: 1pt; vertical-align:
-      middle; padding-left: 5px; } .sig-line { border-bottom: 0.7pt solid #000000; height: 14pt; }
-      .sig-box { border-top: 0.7pt solid #000000; border-bottom: 0.7pt solid #000000; border-left:
-      0.7pt solid #000000; border-right: 0.7pt solid #000000; } .sig-box-inner { padding: 6pt 10pt
-      6pt 10pt; } .sig-divider { border-left: 0.7pt solid #000000; } .small-space { height: 4pt; }
-      .heading-row { font-size: 9pt; } .heading-row td { padding-top: 4pt; padding-bottom: 2pt; }
-      .heading-row .label { font-weight: normal; } .heading-row .value { font-weight: bold;
-      text-decoration: underline; } .digital-title { font-family: Times-Italic; font-size: 18pt;
-      text-align: center; letter-spacing: 2pt; } .footer-names { font-size: 9pt; }
-</style>
-  </head>
-  <body header="nlheader" header-height="12%" footer="nlfooter" footer-height="15pt"
-    padding="0.5in 0.5in 0.5in 0.5in" size="Letter">
-    <#assign retentionPerc = "0%" />
+    table.meta { border: 1px solid #D5DCE4; margin-top: 8px; }
+    table.meta td { padding: 4px 8px; border-bottom: 1px solid #E6EBF0; }
+    table.meta td.lbl { background-color: #F2F5F8; color: #1F3A5F; font-weight: bold; font-size: 7.5pt; width: 40%; white-space: nowrap; }
+    table.meta td.val { font-size: 8.5pt; width: 60%; text-align: left; }
+
+    .addr-box { border: 1px solid #D5DCE4; }
+    .addr-head { background-color: #1F3A5F; color: #FFFFFF; font-weight: bold; font-size: 8.5pt; padding: 5px 8px; }
+    .addr-body { padding: 8px; font-size: 9pt; line-height: 135%; min-height: 70px; }
+
+    table.items { margin-top: 16px; }
+    table.items th { background-color: #1F3A5F; color: #FFFFFF; font-size: 8pt; font-weight: bold; padding: 6px 5px; }
+    table.items td { font-size: 8.5pt; padding: 5px; border-bottom: 1px solid #E6EBF0; }
+    table.items tr.alt td { background-color: #F7F9FB; }
+
+    table.totals { margin-top: 10px; }
+    table.totals td { padding: 5px 8px; font-size: 9pt; }
+    table.totals td.tlbl { color: #4A4A4A; text-align: right; }
+    table.totals td.tval { text-align: right; }
+    table.totals tr.grand td { background-color: #1F3A5F; color: #FFFFFF; font-weight: bold; font-size: 10.5pt; }
+
+    table.footer td { font-size: 7.5pt; color: #8A96A3; border-top: 1px solid #D5DCE4; padding-top: 4px; }
+
+    /* Legal pages */
+    .legal { font-size: 8.5pt; line-height: 125%; text-align: justify; }
+    .legal p { margin: 0 0 6px 0; }
+    .legal-title { font-size: 13pt; font-weight: bold; color: #1F3A5F; text-align: center; margin-bottom: 12px; }
+    .legal-sub { font-size: 10.5pt; font-weight: bold; text-align: center; margin-bottom: 14px; }
+    .sec { font-weight: bold; }
+    .sig td { font-size: 9.5pt; padding: 6px 0; }
+    .sig-head { font-weight: bold; color: #1F3A5F; }
+    .blank-area { border-bottom: 1px solid #B8C2CC; height: 70px; margin-bottom: 14px; }
+    .ins-item { margin: 0 0 6px 18px; }
+  </style>
+</#if>
+</head>
+
+<#if isNTD>
+<#-- =====================================================================
+     SUBSIDIARY 40 – NTD MECHANICAL PURCHASE ORDER
+     ===================================================================== -->
+<body header="nlheader" header-height="255pt" padding="0.35in 0.3in 0.4in 0.3in" size="Letter">
+
+  <#assign subtotalCalc = 0>
+  <table class="items" style="width: 100%;">
+    <thead>
+      <tr>
+        <th width="8%">QTY</th>
+        <th width="10%">UNITS</th>
+        <th width="57%">DESCRIPTION</th>
+        <th width="11%">PRICE</th>
+        <th width="14%">EXTENSION</th>
+      </tr>
+    </thead>
+
+    <#if record.item?has_content>
       <#list record.item as item>
-        <#assign retentionPerc = item.custcol_bc_retentions_percentage />
-        </#list>
-    <table style="width: 100%;">
-      <tr>
-        <td style="font-size:14pt; font-weight:bold; align: center; vertical-align: middle; font-size:18pt"><u>SUBCONTRACT AGREEMENT</u></td>
-      </tr>
-    </table>
-    <table class="clause">
-      <tr>
-        <td>
-          THIS SUBCONTRACT AGREEMENT SC# ${record.tranid}, ${record.entity} is made
-          this ${record.trandate?string("dd")} day of ${record.trandate?string("MMM")},
-          ${record.trandate?string("YYYY")} by and between Mullins Mechanical &amp; Welding,
-          LLC, as Contractor and as ${record.entity} Subcontractor, together being herein known as
-          the
-          "Parties".
-        </td>
-      </tr>
-    </table>
+        <#assign qtyN  = toNum(item.quantity)>
+        <#assign rateN = toNum(item.rate)>
+        <#assign amtN  = toNum(item.amount)>
+        <#assign subtotalCalc = subtotalCalc + amtN>
+        <tr>
+          <td align="center"><#if qtyN != 0>${qtyN?string(",##0.00")}</#if></td>
+          <td align="center">${item.units}</td>
+          <td align="left">${item.description?replace("\n", "<br />")}</td>
+          <td align="right"><#if amtN != 0>${rateN?string(",##0.00")}</#if></td>
+          <td align="right"><#if amtN != 0>${amtN?string(",##0.00")}</#if></td>
+        </tr>
+      </#list>
+    </#if>
 
-    <p class="article-title" border="1px" width="100%" padding-top="10px" padding-bottom="10px">ARTICLE 1 - SUBCONTRACTOR'S RESPONSIBILITIES</p>
+    <#if record.expense?has_content>
+      <#list record.expense as expense>
+        <#assign expAmtN = toNum(expense.amount)>
+        <#assign subtotalCalc = subtotalCalc + expAmtN>
+        <tr>
+          <td align="center">&nbsp;</td>
+          <td align="center">&nbsp;</td>
+          <td align="left"><#if expense.memo?has_content>${expense.memo}<#else>${expense.account}</#if></td>
+          <td align="right">&nbsp;</td>
+          <td align="right">${expAmtN?string(",##0.00")}</td>
+        </tr>
+      </#list>
+    </#if>
+  </table>
 
-    <!-- ===== 1.1 Contract Specifics ===== -->
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>1.1</u></td>
-        <td>
-          <b>
-            <u>Contract Specifics-</u>
-          </b>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          The following terms or matters as used in this
-          Subcontract shall have the following meanings and/or obligations:
-        </td>
-      </tr>
-      <!-- (a) Project -->
-      <tr>
-        <td class="bullet" padding-left="10px">(a)</td>
-        <td>
-          The Project is Mullins Mechanical &amp; Welding, LLC Job#
-          ${record.cseg_bc_project.custrecord_bc_proj_number}, known as
-          ${record.cseg_bc_project.name}
-          located at ${proj.shipAdd}
-          hereinafter known as the "Project Site".
-        </td>
-      </tr>
+  <#if record.subtotal?has_content>
+    <#assign subtotalN = toNum(record.subtotal)>
+  <#else>
+    <#assign subtotalN = subtotalCalc>
+  </#if>
+  <#assign totalN = toNum(record.total)>
 
-      <tr>
-        <td class="bullet" padding-left="10px">(b)</td>
-        <td>The Owner for the Project is {PENDING - Confirmation from Scott/Kelso} located at, {OWNER STREET ADDRESS} , 
-          and hereinafter referenced as the "Owner"</td>
-      </tr>
+  <table style="width: 100%; margin-top: 8px; page-break-inside: avoid;">
+    <tr>
+      <td width="62%" vertical-align="top" style="padding: 0px;">
+        <table style="width: 100%;">
+          <tr>
+            <td width="22%" vertical-align="top" style="font-weight: bold; font-size: 8.5pt; background-color: ${ntdGrid}; border: 0.75px solid ${ntdGrid}; padding: 1px 3px;">PO WRITER</td>
+            <td width="78%" style="padding: 0px 6px;">&nbsp;</td>
+          </tr>
+        </table>
+      </td>
+      <td width="6%">&nbsp;</td>
+      <td width="32%" style="padding: 0px;">
+        <table class="totals" style="width: 100%;">
+          <tr><td class="tlbl" width="40%">SUBTOTAL</td><td class="tval" width="60%">${subtotalN?string(",##0.00")}</td></tr>
+          <tr><td class="tlbl">TAX</td><td class="tval">${taxAmt?string(",##0.00")}</td></tr>
+          <tr><td class="tlbl">TOTAL</td><td class="tval">${totalN?string(",##0.00")}</td></tr>
+        </table>
+      </td>
+    </tr>
+  </table>
 
-      <tr>
-        <td class="bullet" padding-left="10px">(c)</td>
-        <td>
-          The Prime Contractor for the Project is
-          ${record.cseg_bc_project.custrecord_bc_proj_customer}, ${proj.billAdd} , 
-          and hereinafter referenced as the "Prime Contractor".
-        </td>
-      </tr>
+  <table class="terms" style="width: 100%; margin-top: 30px; page-break-inside: avoid;">
+    <tr><td>1.&nbsp; TERMS - Pay when paid, Invoices received after the 20th of the month shall be considered in the following month.</td></tr>
+    <tr><td>2.&nbsp; Unless stated, FOB jobsite on shipping.</td></tr>
+    <tr><td>3.&nbsp; NTDW will not accept invoices 60 days after shipping.</td></tr>
+    <tr><td>4.&nbsp; Vendor is responsible for equipment and materials as enumerated per Plans, Specs, Addendums, ASI's etc. and includes but is not limited to quantities of items bid and /or listed herein required to complete the project.</td></tr>
+    <tr><td>5.&nbsp; Furnish electronic copy of submittals and IOM's. Payment shall not be processed until this data is received.</td></tr>
+    <tr><td>6.&nbsp; All items listed meet normal lead times unless noted.</td></tr>
+    <tr><td>7.&nbsp; PO binding unless notified within 10 days.</td></tr>
+    <tr><td>8.&nbsp; Materials and equipment shall meet building standards.</td></tr>
+    <tr><td>9.&nbsp; Freight carrier must notify this office at ${subsidiary.addrphone} 24 hours prior to delivery of material. Failure to do so will result in a charge to the manufacturer.</td></tr>
+    <tr><td>10. Additions, deletions, and/or returned items will be invoiced and/or credited without restocking charges according to the above unit price structure.</td></tr>
+  </table>
 
-      <tr>
-        <td class="bullet" padding-left="10px">(d)</td>
-        <td> Contractor hereby designates the following Authorized Representative: <table
-            class="clause">
-            <tr>
-              <td style="width:45%;">
-                ${record.cseg_bc_project.custrecord_bc_proj_manager} <#if record.cseg_bc_project.custrecord_bc_proj_manager?has_content>-</#if> ${proj.title}</td>
-            </tr>
-            <tr>
-              <td>115 Greenway Blvd,<br />Carrollton, GA 30117</td>
-            </tr>
-            <tr>
-              <td>${proj.mail}</td>
-            </tr>
-            <tr>
-              <td>${proj.phone}</td>
-            </tr>
-          </table>
-        </td>
-      </tr>
+<#else>
+<#-- =====================================================================
+     ALL OTHER SUBSIDIARIES – McCLINTOCK ELECTRIC PO + SUBCONTRACTOR AGREEMENT
+     ===================================================================== -->
+<body footer="nlfooter" footer-height="22px" padding="0.5in 0.5in 0.5in 0.5in" size="Letter">
 
-      <tr>
-        <td class="bullet" padding-left="10px">(e)</td>
-        <td> Subcontractor hereby designates the following Authorized Representative: <table
-            class="clause">
-            <tr>
-              <td style="width:45%;">
-                ${record.custbody_authorized_representative} <#if record.custbody_authorized_representative?has_content>-</#if> ${record.custbody_authorized_representative_tit}</td>
-            </tr>
-            <tr>
-              <td>${record.custbody_authorized_rep_st_address}<br /> <#if record.custbody_authorized_rep_city?has_content>
-                ${record.custbody_authorized_rep_city},</#if> ${record.custbody_authorized_rep_state}
-                ${record.custbody_authorized_rep_zip_code}
-              </td>
-            </tr>
-            <tr>
-              <td>${record.custbody_authorized_rep_email}</td>
-            </tr>
-            <tr>
-              <td>${record.custbody_authorized_rep_phone}</td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-
-      <tr>
-        <td class="bullet" padding-left="10px">(f)</td>
-        <td>Either Party may change its Authorized Representative by providing written notice of the same to the
-        other Party at the addresses listed above, with the updated contact information for such a newly
-        Authorized Representative.</td>
-      </tr>
-
-      <tr>
-        <td class="bullet" padding-left="10px">(g)</td>
-        <td>The Subcontractor's applicable business license, contractor's license, or tax identification is delineated
-          as license/ID number ${record.custbody_license_number} issued by
-          ${record.custbody_license_date} and held in the name of
-          ${record.custbody_license_holder_name}
-        </td>
-      </tr>
-
-      <tr>
-        <td class="bullet" padding-left="10px">(h)</td>
-        <td> Bonds Applicable: <#if record.custbody_bonds_applicable?string == 'T'> Yes <span class="radio-circle">&#9679;</span>
-          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; No <span class="radio-circle">&#9675;</span>
-            <#else> Yes <span
-              class="radio-circle">&#9675;</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; No <span
-              class="radio-circle">&#9679;</span>
-          </#if><br />
-          If "Yes, Subcontractor shall be responsible for procuring, at its own costs, the following bonds:
-          <br/>
-        <!-- <table>
-            <tr>
-              <td>1. ${record.custbody_subcon_responsibility_1}</td>
-            </tr>
-            <tr>
-              <td>2. ${record.custbody_subcon_responsibility_2}</td>
-            </tr>
-            <tr>
-              <td>3. ${record.custbody_subcon_responsibility_3}</td>
-            </tr>
-            <tr>
-              <td>4. ${record.custbody_subcon_responsibility_4}</td>
-            </tr>
-          </table> -->
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>1.2</u></td>
-        <td>
-          <b><u>Subcontract Work - </u></b>
-          </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-            Contractor contracts with Subcontractor as an independent contractor to provide all labor, materials,
-            drawings, submittals, equipment, and/or services necessary or incidental to complete the Work for the Project
-            described in further detail in "Exhibit A", in good and workman-like fashion, free of defects, and in
-            accordance with industry standards as well as the Contract Documents, and consistent with the Project
-            Schedule, as may change from time to time (hereinafter, the “ Work” and/or the  “Subcontract Work”).
-            Subcontractor shall perform the Subcontract Work under the general direction of Contractor. Subcontractor
-            acknowledges and agrees that the Work includes the provision of all equipment, components, systems,
-            materials, documentation and other services and items required to perform the Work and make it complete,
-            functional and/or operational, notwithstanding the fact that each such service or item may not be expressly
-            mentioned in the Contract Documents. Subcontractor shall obtain all required licenses and/or permits, local,
-            state, and/or federal, to perform the Work in the jurisdiction(s) where the Work is to be performed and shall
-            furnish Contractor with a copy of the same prior to commencement of the Work, including any initial
-            mobilization. Subcontractor shall comply with all codes, safety ordinances, local, state and federal laws, rules
-            and regulations applicable to the Work. Subcontractor shall keep the Project site clean and free from debris
-            resulting from Subcontractor’s Work. Approval of submittals or drawings proposed or submitted by
-            Subcontractor for its Work by Contractor, Owner, Prime Contractor or Architect are for administrative
-            purposes only and shall not relieve Subcontractor of its obligations to follow the terms of the Contract
-            Documents. 
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>1.3</u></td>
-        <td>
-          <b>
-            <u>Subcontract Amount -</u>
-          </b>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          As full consideration for complete performance of the Work, and except for increases or decreases by
-          Change Order (CO) as provided below, Subcontractor shall be paid when paid, within (30) days of receipt of
-          Prime Contractor/Owner payment.
-        </td>
-      </tr>
-      <tr>
-        <td><b>(a)</b></td>
-        <td>Retainage shall be withheld by the Contractor at ${proj.retenWords}<br />
-          ${retentionPerc} </td>
-      </tr>
-      <tr style="padding-top: 20px;">
-        <td><b>(b)</b></td>
-        <td> The Subcontract Value shall be:<br /><b>${proj.totalwords}</b>
-        </td>
-      </tr>
-      <tr>
-        <td colspan="2" align="right">
-          <b>${record.total}</b>
-        </td>
-      </tr>
-    </table>
-    <br/>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>1.4</u></td>
-        <td>
-          <b>
-            <u>Exhibits - </u>
-          </b></td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>Subcontractor shall perform the Work in accordance with,
-          and comply with, all requirements contained in the following Exhibits, each of which is
-          included as an integral part of this Subcontract and incorporated into this Subcontract by
-          reference. </td>
-      </tr>
-      <tr>
-        <td></td>
-        <td style="page-break-inside: auto;">
-          <table class="new" style="page-break-inside: auto;">
-            <tr>
-              <td><u><b><i>Exhibit A </i> </b></u> - Subcontractor's Scope of Work / Specific Requirements</td>
-            </tr>
-            <tr>
-              <td><u><b><i>Exhibit B </i> </b></u> - Specifications, Drawings, Sketches, Addenda, and other
-                Contract Documents</td>
-            </tr>
-            <tr>
-              <td><u><b><i>Exhibit C </i> </b></u> - Preliminary Project Schedule</td>
-            </tr>
-            <tr>
-              <td><u><b><i>Exhibit D </i> </b></u> - Mullins Safety Manual 2025</td>
-            </tr>
-            <tr>
-              <td><u><b><i>Exhibit E </i> </b></u> - Subcontractor Safety Management</td>
-            </tr>
-            <tr>
-              <td> <u><b><i>Exhibit G </i> </b></u> - CCIP Manual
-                <!-- &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                <#if record.custbody_ccip_manual?string == "T">
-                CCIP Applicable - <span class="radio-circle">&#9679;</span>
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; CCIP Not Applicable - <span
-                  class="radio-circle">&#9675;</span>
-            <#else> CCIP Applicable - <span
-                    class="radio-circle">&#9675;</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; CCIP
-                Not Applicable - <span
-                    class="radio-circle">&#9679;</span>
-                </#if> -->
-              </td>
-            </tr>
-            <tr>
-              <td> <u><b><i>Exhibit H </i> </b></u> - CCIP Sub Award Form
-                <!-- &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                <#if record.custbody_ccip_sub_award?string == "T">
-                CCIP Applicable - <span class="radio-circle">&#9679;</span>
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; CCIP Not Applicable - <span
-                  class="radio-circle">&#9675;</span>
-            <#else> CCIP Applicable - <span
-                    class="radio-circle">&#9675;</span> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; CCIP
-                Not Applicable - <span
-                    class="radio-circle">&#9679;</span>
-                </#if> -->
-              </td>
-            </tr>
-            <tr>
-              <td><u><b><i>Exhibit I </i> </b></u> - Contract Insurance Requirements</td>
-            </tr>
-            <tr>
-              <td><u><b><i>Exhibit J </i> </b></u> - Subcontractor E-Verify Affidavit &amp; Certificate of
-                Compliance</td>
-            </tr>
-            <tr>
-              <td><u><b><i>Exhibit K </i> </b></u> - Prime Contract</td>
-            </tr>
-            <tr>
-              <td><u><b><i>Exhibit L </i> </b></u> - Interim Lien Waiver</td>
-            </tr>
-            <tr>
-              <td><u><b><i>Exhibit M </i> </b></u> - Final Lien Waiver</td>
-            </tr>
-            <tr>
-              <td><u><b><i>Exhibit N </i> </b></u> - Sample Application for Payment</td>
-            </tr>
-            <tr>
-              <td><u><b><i>Exhibit O </i> </b></u> - Security Policy &amp; Non-Disclosure Agreement</td>
-            </tr>
-          </table>
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>1.5</u></td>
-        <td>
-          <b>
-            <u>Mutual Rights Obligations - </u>
-          </b></td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td> Contractor and Subcontractor are hereby mutually bound by the terms of this Subcontract. To the extent the
-          terms of the agreement between the Prime Contractor and Contractor (“Prime Agreement”) apply in any way,
-          directly or indirectly, to the Work of Subcontractor, then Contractor hereby assumes toward Subcontractor all
-          the obligation, rights, duties, and redress that Prime Contractor assumes toward Contractor. In an identical
-          way, the Subcontractor hereby assumes toward Contractor all the same obligations, rights, duties, and redress
-          that the Contractor assumes toward the Prime Contractor under the Prime Agreement. Notwithstanding the
-          foregoing, the payment and dispute resolution provisions contained in the Prime Agreement are specifically
-          excluded from the Contract Documents. In the event of a conflict between one or more provisions of this
-          Subcontract and the Prime Agreement, the provision imposing the more demanding term, condition, duty or
-          standard of performance, or the greater limitation on the nature and type of relief or damages allowed to
-          Subcontractor, shall control. The Prime Agreement is therefore incorporated into this Subcontract by
-          reference and Subcontractor, by its signature below, notes that it has had the opportunity to review the Prime
-          Agreement and has reviewed the same and/or has accepted its terms after declining the review the same.</td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>1.6</u></td>
-        <td>
-          <b><u>Completion and Return Certain Contract Documents Prior to Commencing Work - </u></b>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Within two (2) days of the Effective Date of this Subcontract, but in no event later than beginning the Work,
-          the Subcontractor shall deliver to the Contractor fully executed copies of Certificates of Insurance complying
-          with the requirements set forth in the contract documents, as well as fully completed and properly executed
-          IRS form W-9.</td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>1.7</u></td>
-        <td>
-          <u><b>Use of Contractor's Equipment - </b></u>
-        </td>
-      </tr>
-            <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Subcontractor, its agents, employees, subcontractors or suppliers shall not use Contractor’s labor, and shall
-          not use or operate Contractor’s machinery, equipment, tools, scaffolding, hoists, lifts or similar items owned,
-          leased, or under the control of Contractor (“Contractor’s Equipment”) without the express written permission
-          of Contractor. If such use is permitted by the Contractor, Subcontractor shall assume all risks in connection
-          therewith, including the risk of defects in said Contractor’s Equipment, and Subcontractor 
-          accepts all liability for damage incurred by its use of the Contractor’s Equipment, including any personal
-          injuries, damage to the Project or the Work, or damage to the Contractor’s Equipment. Except as may be
-          otherwise provided in the Contract Documents, Subcontractor shall pay the Contractor the reasonable rental
-          value of any of the Contractor’s Equipment used by the Subcontractor in performing its Work.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>1.8</u></td>
-        <td>
-          <u><b>Quality and Protection of Equipment, Materials, and Supplies - </b></u>
-          </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Unless otherwise expressly agreed, all equipment, material, supplies and other items furnished by
-          Subcontractor and incorporated into the Work shall be new, unused, of first-rate quality, suitable for use in
-          the Work and in strict conformity with the requirements of the Subcontract. The Subcontractor shall always
-          cover and protect from damage and theft all equipment, materials, supplies and other items that are to be used
-          in the performance of, or incorporated into, the Work at the Project. The Subcontractor is solely responsible
-          for and shall bear the risk of loss for all equipment, materials, supplies and other items stored by it at the
-          Project site (regardless of the holder of title thereto).</td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>1.9</u></td>
-        <td>
-          <u><b> Quality and Protection of Equipment, Materials, and Supplies - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          The Subcontractor shall always protect the Work prior to its acceptance by Prime Contractor and/or the
-          Owner. Subcontractor shall bear the risk of loss or any damage to the Work or a portion thereof prior to
-          acceptance by Owner and/or Prime Contractor (regardless of the holder of title thereto), and Subcontractor
-          shall promptly replace, repair, restore or rebuild any such damaged Work so that it conforms to the
-          requirements of the Subcontract. The Subcontractor shall always protect the Work, the Project, Project Site
-          and the Work and property of Contractor, Owner, Prime Contractor and their other contractors on the Project
-          Site from any damage arising out of its operations. Subcontractor shall be responsible for any such damage
-          and Contractor shall be entitled to backcharge Subcontractor the amount of any deductible payable under any
-          first party property insurance maintained by Contractor, Customer, Prime Contractor or Owner for the
-          Project in connection with such damage. The Subcontractor shall, at its own expense, promptly replace,
-          repair, restore or rebuild any damage to the Project, Project Site and/or the Work and property of Contractor,
-          Prime Contractor, Owner and/or their other contractors on the Project site arising out of its operations if so,
-          directed by Contractor. The Subcontractor shall always take all necessary precautions to protect all
-          third-party property from any damage arising out of its operations, including the property of adjacent
-          landowners, utilities, roads, bridges, waterways and railroads. If any such third-party property is damaged
-          because of Subcontractor’s operations, Subcontractor shall promptly replace, repair, restore or rebuild it at its
-          own expense.</td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>1.10</u></td>
-        <td>
-          <u><b>Labor, Generally - 
-          </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Subcontractor shall engage a sufficient number of skilled workers to perform the Work promptly, diligently,
-          and in accordance with the requirements of the Subcontract. If requested by Contractor, Subcontractor shall
-          provide Contractor effects of its policies regarding the furnishing of labor including copies of all wage
-          agreements, working rules, and regulations, if applicable, affecting the Work. All workers engaged by
-          Subcontractor shall be legally entitled to work in the legal jurisdiction of the Project.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>1.11</u></td>
-        <td>
-          <u><b>Imimgration and Worker Eligibility -</b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Unless expressly and
-          unequivocally waived in a writing signed by Contractor, Subcontractor warrants and agrees
-          as follows: 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet" padding-left="10px"><b>(a)</b></td>
-        <td>The Subcontractor is now, and will continue to be, in full compliance with all applicable immigration
-          and worker eligibility regulations, including, but not limited to the Immigration Reform and Control
-          Act of 1986 (IRAC), specifically including all it’s I-9 employer verification provisions. Subcontractor
-          warrants that it will continue to properly train its staff regarding the execution and retention of these
-          I-9 employment verification forms.
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet" padding-left="10px"><b>(b)</b></td>
-        <td>Subcontractor has an I-9 verification policy, which it implements throughout the company. Further,
-          Subcontractor agrees to indemnify Contractor, Prime Contractor and Owner for any legal fees, public
-          relations costs, work stoppages, and any damage resulting from Subcontractor's employment of any
-          unauthorized workers.
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet" padding-left="10px"><b>(c)</b></td>
-        <td>Subcontractor will comply with all applicable federal, state, or local laws, regulations, or ordinances
-          affecting Subcontractor’s employment of its workers or otherwise relevant to performance of the
-          services contemplated herein.
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet" padding-left="10px"><b>(d)</b></td>
-        <td>Subcontractor shall certify its compliance with federal, state, and/or local laws, regulations, or
-          ordinances affecting employment, including those related to immigration and verification of lawful
-          status and employability, on no less than an annual basis by means of written notice to the Contractor.
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet" padding-left="10px"><b>(e)</b></td>
-        <td>Subcontractor will certify to the Contractor on an annual basis in writing that Subcontractor is
-          following all I-9 requirements with respect to each one of Subcontractor’s employees.
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet" padding-left="10px"><b>(f)</b></td>
-        <td>
-          Subcontractor will perform self-audits of its I-9 compliance on no less than an annual basis as
-          measured from the date of execution of this Subcontract, and Subcontractor agrees that it shall certify
-          in writing to the Contractor that it has completed it’s I-9 self-audit and resolved any problems or
-          deficiencies identified during said audit.
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet" padding-left="10px"><b>(g)</b></td>
-        <td>
-          Subcontractor, upon request, will furnish to the Contractor the I-9 form for any employee of
-          Subcontractor for whom the Contractor requests confirmation of employment eligibility. It is
-          expressly understood that such request by the Contractor or compliance by Subcontractor shall not in
-          any way be construed as suggesting the Contractor is the employer of such worker; instead, the
-          Contractor’s request shall be viewed as only an attempt to avoid any possibility that any party might
-          employ an illegal worker.
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet" padding-left="10px"><b>(h)</b></td>
-        <td>
-          The Subcontractor agrees the Contractor may refuse services performed by any of Subcontractor’s
-          workers if the Contractor doubts the worker’s employment eligibility or is not satisfied that
-          Subcontractor’s I-9 form for said worker is properly completed.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>1.12</u></td>
-        <td>
-          <u><b>E-Verify - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          To the extent the Prime Contract contains a clause regarding the electronic verification of work authorization
-          provisions operated by or within the Federal Acquisition Regulation (FAR), United States Department of
-          Homeland Security (“USDHS”) or any equivalent federal work authorization program operated by the
-          USDHS or any other federal entity to verify information of newly hired employees pursuant to, or to remain
-          compliant with, the Immigration Reform and Control Act of 1986 (“IRCA”), P.L. 99-603 or any equivalent
-          state-based work authorization program (collectively the “ E-Verify Regulations”), the work or services to be
-          performed under this Subcontract exceed Three Thousand Dollars ($3,000.00), and unless expressly and
-          unequivocally waived in a writing signed by Contractor, Subcontractor shall be required to take all measures
-          necessary to comply with such provision contract provisions and all requirements of the E-Verify
-          Regulations, including, but not limited to, (i) enrollment in the United States government E-Verify program
-          (“E-Verify”), if not already enrolled, within 30 calendar days of this Subcontract; (ii) within 90 days of
-          enrollment in E-Verify or within 30 days of this Subcontract, whichever is later, begin using E-Verify to
-          verify employment eligibility of all new employees, within three days of such employees hiring, whether or
-          not such new employees will perform work or services under the terms of this Subcontract; (iii) use E-Verify
-          to verify the employment eligibility of all existing employees, not already verified by Subcontractor, that will
-          perform work or services under this Subcontract; (iv) comply with all the requirements of the E-Verify
-          program s Memorandum of Understanding (the “ MOU”); and (v) the execution of the Subcontractor’
-          Affidavit, if required. The subcontractor acknowledges and agrees that failure to maintain strict compliance
-          with such clause in the Contract, the E-Verify Regulations, the MOU, and this Subcontract, throughout the
-          Term of this Subcontract, is an incurable material default, and that Contractor may terminate this Subcontract
-          for such material default. Furthermore, at any time throughout the term of this Subcontract, Contractor may
-          request that Subcontractor provide proof of compliance with this Section. The subcontractor shall provide the
-          documentation or other materials as reasonably requested by Contractor on or before three (3) days after
-          Subcontractor’s receipt of Contractor’s request for the same. The Subcontractor’s failure to timely deliver
-          such items shall be deemed a material default pursuant to Section 1.13.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>1.13</u></td>
-        <td>
-          <u><b>Contract Documents - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          This Subcontract and all exhibits hereto, the Prime Agreement and all exhibits hereto, all other documents
-          incorporated into this Subcontract by reference, and all subsequent updates or amendments to any of the
-          above shall collectively herein be known as the Contract Documents.
-        </td>
-      </tr>
-    </table>
-
-    <br/>
-    <hr />
-    <p class="article-title" border="1px" width="100%" padding-top="10px" padding-bottom="10px">ARTICLE 2 - PROGRESSION AND COMPLETION OF THE WORK</p>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>2.1</u></td>
-        <td>
-          <u><b>Time For Performance - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Subcontractor acknowledges that time is of the essence, and the dates required by Contractor for the
-          performance and completion of the Work (whether set forth in the Project Schedule or as otherwise
-          reasonably required in writing by Prime Contractor, Owner, or Contractor) are essential conditions of the
-          Subcontract. Subcontractor agrees that Subcontractor’s failure to perform and complete the Work consistent
-          with such dates shall constitute a material violation of the Subcontract.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><b><u>2.2</u></b></td>
-        <td>
-          <u><b>The Project Schedule - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          "Exhibit C" hereto, or if not prepared and attached hereto as "Exhibit C", any
-          other Project schedule of any form developed by the Contractor and/or provided to Subcontractor
-          as the Project Schedule or otherwise in compliance with <b><u>Section 2.1</u></b> above, will schedule and
-          coordinate the times required for each area of work on the Project, including the Work (the “Project
-          Schedule”). The Subcontractor shall participate and cooperate with the Contractor in scheduling the
-          times and sequences required to perform Subcontractor’s Work, and the Subcontractor agrees to
-          perform its Work in accordance with the Project Schedule, as such may be revised and amended
-          from time to time by Contractor, including as provided in <b><u>Article 5</u></b>. 
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>2.3</u></td>
-        <td>
-          <b>Substantial and Final Completion of the Work -</b>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          The Work will be deemed substantially and finally complete as of the dates indicated in the Certificate of
-          Substantial Completion and Certificate of Final Completion provided by the Owner, the project architect,
-          Prime Contractor, or other entity with the responsibility of deciding such matters, respectively, or such earlier
-          date asserted by Contractor in a written notice to Subcontractor.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>2.4</u></td>
-        <td>
-          <b>Punch List</b> 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          When Subcontractor deems its Work substantially complete, Subcontractor shall give written notice thereof
-          to Contractor along with a punch list of remaining items to be performed to achieve final completion.
-          Subcontractor shall revise its punch list to include any items Contractor advises Subcontractor should be
-          included on such list and shall perform the punch list Work as directed by Contractor.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>2.5</u></td>
-        <td>
-          <b><u>Planning and Meetings</u></b> 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          The Subcontractor will agree to participate in any project site meetings or other planning, or progress
-          meetings, sessions, or activities called or otherwise requested by Contractor, Owner, or Architect, including
-          but not limited to planning/lean scheduling sessions and related meetings and activities as required. Failure
-          of Subcontractor to so participate shall be a breach of Subcontractor’s obligations under this Agreement.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>2.6</u></td>
-        <td>
-          <b><u>Contractor's Software and Contract Documents </u></b> 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Contract Document distribution to the Subcontractor will be via Contractor’s Procore website only. No hard
-          copies will be provided. Any drawings or specifications updates in Addendum, Document Releases,
-          Document Supplement Information, Request for Information (RFI’s), Submittals, or other General
-          Documents that are issued by Contractor will be distributed via Procore. Hard copies of all Documents being
-          distributed are the sole responsibility of the Subcontractor.
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet" padding-left="10px"><b>(a)</b></td>
-        <td>This Project may utilize various software platforms, including but not limited to Procore’s
-          (www.procore.com) project management and collaboration system for project documentation;
-          regardless of other software platforms that may be used on this Project, Contractor will be utilizing
-          Procore only.
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet" padding-left="10px"><b>(b)</b></td>
-        <td>
-          Applicable team members of the Subcontractor will be invited to, and are required to, create a
-          username (E-mail) and password if they do not already have one for the software platforms used.
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet" padding-left="10px"><b>(c)</b></td>
-        <td> 
-          Procore: The Subcontractor will be expected to obtain drawings, specifications, sketches, RFIs,
-          coordination drawings, submit daily reports, respond to observations, etc. using Procore.  It is
-          incumbent upon the Subcontractor to access Procore to obtain this information.  It will be the
-          responsibility of the Subcontractor to regularly check and review updated documents as they are
-          added.  Applicable team members of the Subcontractor are required to complete a free, one-hour
-          subcontractor training certification course located at
-          <a href="https://learn.procore.com/procore-certification-subcontractor" target="_blank">
-          https://learn.procore.com/procore-certification-subcontractor
-          </a>
-          within two (2) weeks following contract execution. There will be no cost to the Subcontractor for use of Contractor’s Procore on this
-          Project. Contractor strongly encourages and recommends that Subcontractor provide mobile iOS or
-          Android devices with the Procore Application installed to at least one individual on-site to provide
-          real-time access to current posted drawings, specifications, RFIs, submittals, project documents, as
-          well as any deficient observations or punch list items. Providing mobile access will improve
-          communication, efficiency, and productivity for all parties.
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet" padding-left="10px"><b>(d)</b></td>
-        <td>
-          Utilization of Contractor’s software platforms will not impact, waive, alter, or otherwise modify
-          Subcontractor’s other obligations under the Subcontract Agreement. The Subcontractor’s use of
-          Contractor’s software platforms to obtain or transmit schedule updates, progress reports, daily reports,
-          meeting minutes, submission of RFI’s or other similar interim status updates of communications shall
-          not constitute written notice of a claim, Change Order, work authorization, delay notice, or any other
-          similar notice required under this Subcontract Agreement. Subcontractor expressly waives any claim,
-          Change Order, work authorization, or delay notice that is submitted only through Contractor’s
-          software platforms and fails to strictly comply with this Subcontract Agreement.
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet" padding-left="10px"><b>(e)</b></td>
-        <td>
-          Subcontractor acknowledges that Contractor’s documents, drawings, Project Controls, and other
-          information and systems to which Subcontractor has access (“Contractor’s Data”) on Contractor’s
-          software platforms will always remain the property of Contractor, and Subcontractor will acquire no
-          rights or interests in Contractor’s Data, or on Contractor’s software licenses. The Subcontractor will
-          also comply with all the requirements of Contractor Software Platform vendors. The Subcontractor
-          will immediately advise Contractor in writing of any unauthorized access to Contractor’s Data, and,
-          promptly, at its own expense, take actions (including any actions Contractor requests) to comply with
-          Applicable Laws governing data breaches and related matters. The Subcontractor shall be responsible
-          for any costs, fines, penalties, or other losses that Contractor incurs because of any unauthorized
-          access and agrees to indemnify, defend, and hold harmless Contractor and the Owner from any costs,
-          fines, penalties, or other losses caused by the Subcontractor’s breach of this requirement.
-        </td>
-      </tr>
-    </table>
-
-    <br/>
-    <hr />
-    <p class="article-title" border="1px" width="100%" padding-top="10px" padding-bottom="10px">ARTICLE 3 - PROGRESS AND FINAL PAYMENT</p>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><b><u>3.1</u></b></td>
-        <td>
-          <b><u>Schedule of Values / Pay Applications - </u></b> 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Unless waived in writing by Contractor, Subcontractor shall submit within fifteen (15) days of execution of
-          this Subcontract Subcontractor’s itemized schedule of values that allocates the Subcontract Amount to the
-          various portions of the Work. Upon acceptance by Contractor, Subcontractor will use the schedule of values
-          as the basis for its periodic applications for payment. Payment Applications shall be submitted monthly no
-          later than the 15th day of each month to be effective on, and representing work performed and materials
-          stored as of, the last day of each such month. Such applications by Subcontractor to Contractor shall be
-          submitted in compliance with the requirements set forth in the Contract Documents. Applications which are
-          not completed correctly, or which contain inaccurate information shall be rejected and must be resubmitted
-          by Subcontractor. Any pay application presented by Subcontractor, in addition to the other representations,
-          warranties, and other statements made therein, shall constitute a general waiver and release by Subcontractor
-          of Prime Contractor, Owner and Contractor of all rights or claims Subcontractor may have for payment of
-          funds, extension of contract time, or any other compensation or consideration of any kind for any and all
-          work, expenses, or damages performed or incurred by Subcontractor or of its sub-subcontractors or vendors
-          through the date of such application (including unknown claims which may arise later), unless such rights or
-          claims are clearly and expressly set forth or reserved in such pay application.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><b><u>3.2</u></b></td>
-        <td>
-          <u><b>Schedule of Values / Pay Applications -</b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Subject to the provisions of Section 3.7 below, progress payments, less retainage, shall be made to the
-          Subcontractor within 30 days of the submission of a proper pay application, or within 30 days after payment
-          from Prime Contractor for the Work in such pay application, whichever is later. Progress payments shall be
-          made for the work performed and materials stored through the effective date thereof less retained and
-          calculated on a percentage of completion as set forth in such approved pay application forms. Final payment
-          of the balance due shall be made to subcontractor within 30 days of the submission of a proper final pay
-          application, or within 30 days after payment from Prime Contractor for the Work in such pay application,
-          whichever is later. Any payment under this Subcontract is contingent upon receipt by Contractor of such lien
-          waivers, affidavits, warranties, guarantees and other documentation required by this Subcontract or the
-          Contractor in its sole discretion, including without limitation an executed copy of “Waiver and Release Of
-          Lien Upon Progress Payment” prior to any progress payment and “ Waiver and Release Of Lien Upon Final
-          Payment” prior to final payment. Subcontractor may not submit its Final Pay Application, and Final Payment
-          shall not be due, until, at the earliest, Subcontractor has completed all the Subcontract Work (including all
-          Punch List work pursuant to Section 2.4) and Final Completion has been certified pursuant to Section 2.3
-          above. Moreover, final payment by Contractor to Subcontractor, including payment of any retainage, is
-          contingent upon, and subject to, (in addition to other contingencies and conditions precedent as may be set
-          forth elsewhere herein) Subcontractor providing Contractor with those various close out documents
-          Contractor may reasonably request. The Subcontractor’s acceptance of Final Payment shall constitute a
-          waiver of all claims of entitlement to payment of any kind from Contractor on this Project and/or under this
-          Agreement.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><b><u>3.3</u></b></td>
-        <td>
-          <u><b>Payment is not a Release by the Contractor - </b></u></td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          No progress payment made by Contractor shall be deemed evidence that Subcontractor has satisfied its
-          obligations in connection with all or part of the Work covered by such payment, and Contractor shall not by
-          virtue of having made any such payment be deemed to have accepted any Work not meeting the
-          requirements of the Subcontract or to have waived any claims against Subcontractor in connection therewith.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><b><u>3.4</u></b></td>
-        <td>
-          <u><b>Subcontractor's Use of Payments - </b></u> 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          The Subcontractor shall promptly pay for all labor, services, equipment, materials, supplies and other items
-          acquired, performed, furnished or used in connection with the performance of the Work covered by payments
-          received from Contractor, and shall furnish evidence satisfactory to verify compliance with this requirement
-          whenever requested by Contractor. All funds paid to Subcontractor in connection with the Work and/or the
-          Project constitute funds held in trust by Subcontractor for the benefit of Subcontractor’s sub-subcontractors,
-          vendors, and employees.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><b><u>3.5</u></b></td>
-        <td>
-          <u><b>Joint Checks - </b></u></td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          The Subcontractor shall promptly pay for all labor, services, equipment, materials, supplies and other items
-          acquired, performed, furnished or used in connection with the performance of the Work covered by payments
-          received from Contractor, and shall furnish evidence satisfactory to verify compliance with this requirement
-          whenever requested by Contractor. All funds paid to Subcontractor in connection with the Work and/or the
-          Project constitute funds held in trust by Subcontractor for the benefit of Subcontractor’s sub-subcontractors,
-          vendors, and employees.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><b><u>3.6</u></b></td>
-        <td>
-          <u><b>Payment Withholdling - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Contractor may withhold the whole or any part of any payment to Subcontractor to such extent as Contractor
-          reasonably deems necessary to protect it from loss (on this or any other Project between the parties) because
-          of: (a) incomplete, defective or damaged Work not remedy; (b) Contractor backcharges; (c) claims filed or
-          reasonable evidence indicating probable filing of claims, including lien claims, involving or arising out of
-          Subcontractor’s Work; (d) damage to Contractor’s, Prime Contractor’s, Owner’s or their respective other
-          contractor’s work; (e) failure of Subcontractor to make payments when due to its sub-subcontractors and/or
-          materialmen; (f) reasonable insecurity regarding Subcontractor’s intention or ability to continue with the
-          proper and timely performance of the Work; (g) failure of the Subcontractor to perform or comply with any
-          of its obligations under this Subcontract; or (h) expenses arising from frivolous claims against Contractor.
-          Contractor may also at any time upon written notice to Subcontractor offset against any payment due to
-          Subcontractor under the Subcontract any amount due from Subcontractor to Contractor under any other
-          agreement between the parties.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><b><u>3.7</u></b></td>
-        <td>
-          <u><b>Prime Contractor's Payment to Contractor as Condition Precedent - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          The Subcontractor acknowledges and agrees that Prime Contractor’s payment to Contractor under the Prime
-          Agreement of amounts due Subcontractor under this Subcontract is an express and unwaivable condition
-          precedent to Contractor’s obligation to pay such amounts to Subcontractor. The Subcontractor further
-          acknowledges that it is relying on the credit and ability of Prime Contractor to pay for Work performed and
-          not Contractor and accepts all risk that it will not be paid by Contractor for Work performed in the event
-          Prime Contractor does not pay Contractor for such Work. One or multiple payments by Contractor to
-          Subcontractor prior to payment by Prime Contractor for Subcontractor’s relevant Work shall not constitute a
-          waiver of Contractor’s rights and defenses under this Paragraph.
-        </td>
-      </tr>
-    </table>
-
-    <hr />
-    <p class="article-title" border="1px" width="100%" padding-top="10px" padding-bottom="10px">ARTICLE 4 - INSPECTION OF SUBCONTRACT WORK</p>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>4.1</u></td>
-        <td>
-          <u><b>Rejection of Work - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Contractor shall determine the requirements of the Contract Documents in connection with the Work and
-          whether the Work has been performed and completed in accordance with those requirements. These
-          determinations shall be final, and Subcontractor shall perform the Work consistently with them. Contractor
-          may reject any Work performed or equipment, materials, supplies or other items furnished by Subcontractor
-          that are determined not to comply with the requirements of this Subcontract. Within twenty-four (24) hours
-          after receiving Contractor’s written notice rejecting any Work performed or equipment, materials, supplies or
-          other items furnished, Subcontractor shall take down the rejected Work and remove the rejected equipment,
-          materials, supplies or other items from the Project site. Subcontractor shall promptly re-perform any rejected
-          Work and replace any rejected equipment, materials, supplies or other items as necessary to comply with the
-          requirements of this Subcontract. If requested by Contractor, Subcontractor shall also correct any work of
-          Contractor, or their other contractors as required in connection with any rejected Work. In such cases,
-          Subcontractor shall be responsible for all costs associated with (i) re-performing rejected Work, (ii) replacing
-          rejected equipment, materials, supplies or other items, (iii) any additional testing and inspections; and (iv) the
-          services and expenses of the Contractor, Prime Contractor, and/or Owner made necessary by such defective
-          Work.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>4.2</u></td>
-        <td>
-          <u><b>Work Improperly Covered by Subcontractor - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          If required in writing by Contractor, Subcontractor must uncover any portion of the Work that has been
-          covered by Subcontractor in violation of this Subcontract or contrary to a directive issued to Subcontractor
-          by Contractor. Upon receipt of a written directive from Contractor, Subcontractor shall uncover such Work
-          for the inspection by Contractor, and Subcontractor shall restore the uncovered Work to its original condition
-          at Subcontractor’s time and expense.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>4.3</u></td>
-        <td>
-          <u><b>Uncovering Work at the Direction of Contractor - </b></u></td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Contractor may direct Subcontractor to uncover portions of the work for inspection by Contractor.
-          Subcontractors are required to uncover Work whether Contractor had requested to inspect the Work prior to
-          it being covered. Except as provided by in this Section and Sections 4.1 and 4.2, the Subcontract Amount
-          and/or the time for performance may be adjusted by a change order for the cost and time of uncovering and
-          restoring any Work uncovered for inspection that proves to be installed in accordance with this Subcontract,
-          provided Contractor had not previously instructed Subcontractor to leave the Work uncovered. If
-          Subcontractor uncovers Work pursuant to a directive issued by Contractor and such Work upon inspection
-          does not comply with this Subcontract, Subcontractor shall be responsible for all costs and time of
-          uncovering, correcting, and restoring the Work to make it conforming to this Subcontract.
-        </td>
-      </tr>
-    </table>
-
-    <br/>
-    <hr />
-    <p class="article-title" border="1px" width="100%" padding-top="10px" padding-bottom="10px">ARTICLE 5 - CHANGES AND DIRECTED WORK</p>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>5.1</u></td>
-        <td>
-          <u><b>Change Orders - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Contractor shall have the right in its discretion, and without Subcontractor's consent, at any time prior to final
-          completion of the Work on written notice to Subcontractor (and without notice to Subcontractor's sureties),
-          to direct a Change.  “Change” means an addition, reduction, acceleration, suspension or other modification in
-          the scope or time for the performance of Subcontractor's Work. If this Change results in an increase or
-          decrease in the scope of Subcontractor’s Work, the Parties shall enter a written Change Order representing a
-          corresponding equitable adjustment to the Project Schedule and/or the Subcontract Amount.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>5.2</u></td>
-        <td>
-          <u><b>Request For Change Orders by Subcontractor - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          If Subcontractor believes it's entitled to a Change Order, whether pursuant to Section 5.1, 5.3, or otherwise, it
-          shall submit to Contractor in writing a formal Request for Change Order on a form approved by Contractor.
-          The Contractor-approved form is found in "Exhibt F". Under no circumstances shall Change Orders or
-          adjustments of any kind be made or issued for any Changes or Directed Work performed by Subcontractor
-          that have not been expressly directed, ordered and/or approved by Contractor’s Authorized Representative in
-          writing.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>5.3</u></td>
-        <td>
-          <u><b>Directed Work - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Whether or not applicable to Sections 5.1 and 5.2 above, if Contractor directs Subcontractor in writing to
-          proceed with any work of any kind, whether a Change or otherwise, (such work known herein as “ Directed
-          Work”) Subcontractor agrees to commence and complete performance of such Directed Work expeditiously,
-          and despite any disagreement concerning compensation for such Directed Work. If a dispute exists between
-          the Parties as to (1) whether or not such Directed Work is or is not within the current scope of the Work so as
-          to be the subject of a Change and/or a Change Order; (2) the proper equitable increase or decrease to the
-          Project Schedule and/or the Subcontract Amount resulting from such directed Work, or (3) any other issue
-          which would preclude the parties reaching an agreement upon the proper equitable increase or decrease to the
-          Project Schedule and/or the Subcontract Amount resulting from such Directed Work, then Subcontractor
-          shall nevertheless move forward to timely complete all Directed Work as directed by Contractor regardless
-          of any such disputes. Subcontractor may, but is not obligated to, submit a Claim for additional time and/or
-          compensation pursuant to Section 5.2 and Article 7 hereto for amounts it claims to be due from such Directed
-          Work. Regardless of any dispute between the parties of any kind, and irrespective of any other term of this
-          Agreement, Subcontractor agrees to continue working and performing all contractual obligations hereunder
-          diligently and without delay despite any dispute. Subcontractor agrees that the failure to do so will act as a
-          waiver of all its rights under this Agreement.
-        </td>
-      </tr>
-    </table>
-
-    <br/>
-    <hr />
-    <p class="article-title" border="1px" width="100%" padding-top="10px" padding-bottom="10px">ARTICLE 6 - TERMINATION</p>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>6.1</u></td>
-        <td>
-          <u><b>Termination for Default - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Subcontractor shall be in default under this Subcontract if Subcontractor: (a)(i) becomes insolvent or is
-          unable to meet its debts as they mature; (ii) admits its inability to pay its debts generally; or (iii) institutes or
-          has instituted against it under any law relating to bankruptcy, insolvency or reorganization or relief of
-          debtors, a proceeding which seeks the adjustment, protection or composition of Subcontractor or its debts or
-          an order providing for the appointment of a receiver, trustee, or other similar official for Subcontractor or a
-          substantial part of its property; or (b)(i) in reasonable estimation of the Contractor, fails to supply enough
-          properly skilled workmen or proper materials or equipment or to make sufficient progress, in each case so as
-          to endanger the timely or proper performance of the Work; (ii) abandons the Work; (iii) repeatedly or
-          persistently disregards any Applicable Law or Contractor’s instructions; or (iv) otherwise breaches any
-          provision of the Subcontract. Contractor will provide Subcontractor written notice of any default. Contractor
-          may terminate Subcontractor's right to proceed with Work if Subcontractor fails to fully and completely cure
-          the default and provide reasonable evidence of such cure to Contractor within forty-eight (48) hours of
-          receipt of Contractor’s written notice. Subject to Subcontractor's right to notice and an opportunity to cure
-          for certain defaults as provided below, Contractor may on written notice to Subcontractor at any time after it
-          is in default: terminate Subcontractor's right to proceed with all or part of the remaining Work, take
-          possession of the terminated Work, and finish the terminated Work by whatever method Contractor may
-          deem expedient. All costs incurred by Contractor in performing the Work, including reasonable overhead,
-          profit and attorneys’fees and costs, shall be deducted from the Subcontract balance. In the event the
-          Subcontract balance is insufficient to cover the Damages, Subcontractor shall pay the difference to the
-          Contractor within ten (10) days of Contractor’s demand for payment of it. In no event shall a Subcontractor
-          terminated for default be entitled to any additional funds of any kind from Contractor until such time has
-          completed its work on the Project and is thus fully aware of the extent of damages caused to it by the
-          defaulting Subcontractor. Any default termination that is subsequently determined to have been erroneous
-          shall be deemed to have been termination for Contractor's convenience under Section 6.2 and the parties’
-          rights and obligations shall be adjusted accordingly.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>6.2</u></td>
-        <td>
-          <u><b>Termination for Convenience -</b> </u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Contractor may, upon written notice to Subcontractor, without cause and without prejudice to any other right
-          or remedy, elect to terminate the remaining Work for Contractor’s convenience. The termination shall be
-          effective in the manner specified in Contractor’s notice. Unless Contractor’s notice is directed otherwise,
-          Subcontractor shall immediately discontinue performance of the Work and the placing of orders for
-          equipment, materials, supplies and other items and demobilize from the Project. Subcontractor shall take the
-          steps necessary to preserve and protect Work in progress and shall use its best efforts to mitigate its costs in
-          connection with the termination. In the event of termination for convenience, Contractor shall pay
-          Subcontractor a termination payment as Subcontractor's sole and exclusive remedy in connection with
-          Contractor's convenience termination. The termination payment shall be comprised of: (i) amounts invoiced
-          and due for Work performed but not yet paid; (ii) payment for Work satisfactorily completed but not yet
-          paid; (iii) payment for Work satisfactorily completed but not yet invoiced by Subcontractor prior to the
-          termination; (iv) retainage held by Contractor at the date of termination; and, (v) all reasonable, actual
-          termination costs incurred by Subcontractor in terminating the Work (but excluding any and all costs and
-          expenses incurred by Subcontractor from and after the date of termination for those of its employees who are
-          not directly performing required termination activities). If the termination is effected by Contractor due to the
-          elimination or termination of work by Prime Contractor and/or Owner or, as a result of the order of a court or
-          public authority, then Subcontractor’s termination payment shall be limited to the amount paid by Prime
-          Contractor to Contractor for the terminated Work, less Contractor’s costs to obtain that amount from Prime
-          Contractor. In no event shall Subcontractor be entitled to recover any profit or overhead on terminated Work.
-          The subcontractor’s termination payment under this Section will constitute its Final Payment for the Work.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>6.3</u></td>
-        <td>
-          <u><b>Suspension -</b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          In the event the Contractor's work is suspended by the Prime Contractor, Contractor may order Subcontractor
-          to suspend its Work hereunder, and the terms of and governing such suspension between Contractor and
-          Subcontractor shall be the same as the terms of and governing such suspension between Prime Contractor
-          and Contractor in the Prime Agreement.
-        </td>
-      </tr>
-    </table>
-
-    <br/>
-    <hr />
-    <p class="article-title" border="1px" width="100%" padding-top="10px" padding-bottom="10px">ARTICLE 7 - CLAIMS AND DISPUTES</p>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>7.1</u></td>
-        <td>
-          <u><b>Claim Reporting - </b></u> 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Subcontractor shall give Contractor written notice of all claims within seven (7) days of Subcontractor’s
-          knowledge of facts giving rise to the event for which the claim is made; otherwise, such claims (be they a
-          Request for Change Order or otherwise) shall be deemed waived. All unresolved claims, disputes, and other
-          matters in question between Contractor and Subcontractor shall be resolved in the manner provided in this
-          Subcontract.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>7.2</u></td>
-        <td>
-          <u><b>Limitations - </b></u> 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Subcontractor shall not be entitled to any additional compensation and/or damages because of any delay
-          and/or extension in or of the time of the performance of its Work on the Project unless part of an approved
-          Change Order. Instead, in such circumstances where Subcontractor has been delayed and such delay is solely
-          the fault of other entities or factors outside of Subcontractor’s control, the Subcontractor may seek a change
-          order extending the time of the performance of its work.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>7.3</u></td>
-        <td>
-          <u><b>Liquidated Damage - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          If the Prime Agreement provides for liquidated or other damages for delay beyond the completion date set
-          forth in this Subcontract, and such damages are assessed, the Contractor may assess a share of the damages
-          against Subcontractor in proportion to Subcontractor’s share of responsibility for delay. Nothing in this
-          Subcontract shall be construed to limit Subcontractor’s liability to Contractor for Contractor’s actual damages
-          caused by Subcontractor’s delay.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>7.4</u></td>
-        <td>
-          <u><b>Continued Performance Required - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Subcontractor acknowledges the importance of performing and completing the Work and its other
-          obligations under the Subcontract in a timely manner. Unless otherwise agreed in writing, Subcontractor
-          shall continue Work and maintain the Project Schedule and pay all undisputed amounts during the pendency
-          of any claim or dispute between the parties whatsoever, including, but not limited to, any dispute arising out
-          of work directed pursuant to Section 5.3 or otherwise, any payment dispute and/or dispute resolution
-          proceeding.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>7.5</u></td>
-        <td>
-          <u><b>Method of Dispute Resolution - </b></u> 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Claims and disputes between Contractor and Subcontractor arising out of or in connection with the
-          Subcontract or the Work shall be resolved by litigation unless Contractor, at its sole option, advises
-          Subcontractor in writing prior to the institution of litigation with respect to a claim or dispute, or within thirty
-          (30) days after either party has instituted litigation with respect to the claim or dispute that Contractor elects
-          to have the claim or dispute resolved by arbitration. In such event, Subcontractor shall be bound by
-          Contractor’s election and any litigation filed shall be stayed by stipulation of the parties pending the
-          conclusion of the arbitration proceedings. The arbitration proceedings shall be conducted pursuant to the
-          Construction Industry Arbitration Rules issued by the American Arbitration Association then in effect.The parties expressly agree that any arbitration proceeding shall require a panel of three (3) arbitrators,
-          unless Contractor, in its sole discretion, consents to a different number of arbitrators. The parties shall afford
-          each other informal discovery consistent with the discovery provisions of the Federal Rules of Civil
-          Procedure, including the production of all documents related to the claim or dispute at issue and the
-          deposition of witnesses having knowledge of facts pertaining to the claim or dispute at issue.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>7.6</u></td>
-        <td>
-          <u><b>Governing Law, Jurisdiction, and Venue - </b></u> 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Except as may be set forth hereto, this Subcontract shall be governed by and construed in accordance with
-          the laws of the State of Georgia, where Contractor’s home office is located. Subject to Section 7.7, for any
-          action or proceeding involving claims and disputes between Contractor and Subcontractor arising out of or in
-          connection with the Subcontract or the Work, Contractor and Subcontractor expressly and unconditionally
-          waive the right to a trial by jury in the action or proceeding. If Contractor elects to resolve a claim or dispute
-          by arbitration, the arbitration shall be conducted in the venue in the state and county in which Contractor’s
-          home office is located, or such other location as the Parties may otherwise agree. Subject to Section 7.7 all
-          suits and litigation between the Parties arising out of this Subcontract and/or the Project shall be subject to
-          the exclusive jurisdiction of the State and Superior Courts of Carroll, Cobb, or Forsyth County, Georgia.
-          Both parties, by their signatures below, submit to such jurisdiction and waiver their rights to initial suit in
-          other jurisdictions or Courts.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>7.7</u></td>
-        <td>
-          <u><b>Joinder in Related Proceedings - </b></u> 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          The parties agree, to the extent permitted by the Prime Agreement, that all parties necessary to resolve a
-          claim shall be parties to the same dispute resolution proceeding. To the extent disputes between Contractor
-          and Subcontractor involve in whole or in part disputes between Contractor and Prime Contractor, disputes
-          between Subcontractor and Contractor shall be decided by the same tribunal and in the same forum as
-          disputes between Contractor and Prime Contractor. In the event that provisions in the Prime Agreement do
-          not provide consolidation or joinder with disputes of third parties, Subcontractor agrees to dismiss or, in the
-          event dismissal would prejudice Subcontractor’s rights, stay any dispute resolution proceeding until such
-          time as the proceeding subject of the demand for consolidation or joinder has been concluded in its entirety
-          through settlement, final award, or final judgment.
-        </td>
-      </tr>
-    </table>
-    
-    <br/>
-    <hr />
-    <p class="article-title" border="1px" width="100%" padding-top="10px" padding-bottom="10px">ARTICLE 8 - WARRANTIES AND GUARANTEES</p>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>8.1</u></td>
-        <td>
-          <u><b>Work Warranties and Guarantees and Correction of Defects or Deficiencies - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Subcontractor warrants and guarantees that all Work (i) shall be free of defects in design, workmanship and
-          material, (ii) shall be performed in accordance with the generally accepted industry codes and standards
-          applicable to the Work, (iii) shall be performed in a good and workmanlike manner; and (iv) shall strictly
-          conform to the requirements of the Subcontract (including any warranties required of the Contractor under
-          the Prime Agreement to the extent applicable to the Work). Upon receipt of written notice of a defect or
-          deficiency in the Work, the Subcontractor shall at Contractor’s sole option and at no cost to Contractor,
-          promptly repair, replace, or re-perform such defective or deficient Work so that it conforms to the
-          requirements of the Subcontract. Subcontractor’s obligations to repair, replace, or re-perform defective or
-          deficient Work under this Section shall extend: (i) for the warranty or guarantee period(s) specifically
-          established in this Subcontract; or, or (iii) if no so such warranty or guarantee period(s) is set forth therein,
-          then for a period of one year from Substantial Completion as noted in Section 2.3 above. If Contractor
-          deems it inexpedient for Subcontractor to repair, replace, or re-perform defective or deficient Work,
-          Contractor may make a deduction from the Subcontract Amount in lieu of such repair, replacement and
-          re-performance, as determined by Contractor. The subcontractor shall provide information and execute
-          documents as requested or required by the Contractor to assign any Subcontractor warranty or guarantee
-          to Prime Contractor, Owner or another party.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>8.2</u></td>
-        <td>
-          <u><b>No Period of Limitations Established - </b> </u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Nothing contained in Section 8.1, and no warranty or guarantee period(s) specifically established in the
-          Subcontract shall be construed to establish a period of limitation on any of Subcontractor’s obligations under
-          the Subcontract, other than Subcontractor’s obligation to repair, replace, or re- perform defective or deficient
-          Work during the period in question as provided in Section 8.1.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>8.3</u></td>
-        <td>
-          <u><b>Backcharges - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          If Contractor notifies Subcontractor at any time during the performance of the Work to correct defective or
-          deficient Work, and Subcontractor states, or by its actions, indicates that it is unable or unwilling to proceed
-          with corrective action in a reasonable time, Contractor may upon written notice to Subcontractor accomplish
-          the required corrective action by the most expeditious means available and backcharge Subcontractor for the
-          costs incurred.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>8.4</u></td>
-        <td>
-          <u><b>Cost and Damages Resulting From Defects or Deficiencies in the Work - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Subcontractor shall be liable for all costs, including without limitation overhead costs, profit, and attorneys’
-          fees and costs, incurred by Contractor and its other contractors because of defects or deficiencies in the
-          Work. This liability is in addition to Subcontractor's repair, replacement and re-performance obligations
-          under Section 8.1.
-        </td>
-      </tr>
-    </table>
-
-    <p class="article-title" border="1px" width="100%" padding-top="10px" padding-bottom="10px">ARTICLE 9 - INDEMNITY, INSURANCE, AND BONDING</p>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>9.1</u></td>
-        <td>
-          <u><b>Indemnity and Defense - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Subcontractor shall, to the fullest extent permitted by law, indemnify and hold harmless Contractor, Owner,
-          Prime Contractor, and their respective directors, officers, employees, parents and subsidiaries of any tier,
-          representatives, agents, successors and assigns, and any and all representatives, agents, directors, officers,
-          employees of any of the foregoing (“Indemnified Parties”) from and against any and all losses, costs,
-          expenses, damages, injuries, claims, demands, requests for Change Orders or equitable adjustments from
-          others, obligations, liabilities, backcharges, judgments, fines, penalties, interest and causes of action,
-          including without limitation administrative and legal costs and reasonable attorney's fees, (“Damages”)
-          caused in whole or in part by any act, omission, or default of Subcontractor or any of Subcontractor’s
-          employees, sub-subcontractors, vendors, or agents, except and unless such damages were caused solely and
-          exclusively by the acts or omissions of the Indemnified Parties. Subcontractor shall defend Contractor and
-          any of the Indemnified Parties (including, upon Contractor’s written request, the retention of Contractor’s
-          chosen legal counsel) from all Damages, as defined in the preceding section, arising out of Subcontractor’s
-          Work.
-        </td>
-      </tr>
-    </table>
-    <br/>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>9.2</u></td>
-        <td>
-          <u><b>Strict Compliance with Insurance Requirements - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Prior to starting the Work, Subcontractor shall procure and maintain in full force and effect, as noted hereto,
-          Worker’s Compensation Insurance, Personal Property Insurance, Comprehensive General Liability Insurance
-          with contractual and completed operations coverage, as well as Automobile Liability Insurance and such
-          other insurance as may be otherwise additionally required by the Contract Documents. The subcontractor
-          shall submit all required Insurance Certificates upon standard ACCORD forms in substantial compliance
-          with Contractor’s Authorized Representative or his or her designee prior to beginning the Work on the
-          Project. Subcontractor's submission of Insurance Certificates is a mandatory condition precedent to
-          Subcontractor receiving any payment for Work on the Project. Further, Subcontractor’s failure to maintain
-          full insurance coverage in strict compliance with the specifications set forth herein or otherwise in the
-          Contract Documents is a material and incurable breach of the Subcontract that provides just cause for
-          termination of the Subcontract for which Subcontractor will be held liable for all Damages resulting
-          therefrom.
-        </td>
-      </tr>
-    </table>
-    <br/>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>9.3</u></td>
-        <td>
-          <u><b>Loss and Damage to Project / Waiver Subrogation - </b></u> 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Notwithstanding anything in this Subcontract to the contrary, Subcontractor hereby waives and releases
-          Contractor, its affiliated corporations, and their respective officers, directors, agents and employees, from any
-          and all rights of recovery, claims, actions or causes of action, based upon any loss or damage that may occur
-          to the Work, the Project, the Contractor’s Equipment (as hereinafter defined), the Subcontractor’s materials,
-          tools and equipment, including without limitation all stored materials, or personal property within the Project
-          or Project site, by reason of fire, the elements or any other cause which is or could have been insured against
-          under the terms of standard fire and extended coverage insurance or  “special form” policies, regardless of
-          cause or origin. The Subcontractor agrees to give to any insurance companies which have issued policies of
-          fire and extended coverage insurance or “ all risks” policies, written notice of the terms of the waiver
-          contained in this Section and to have the insurance policies properly endorsed with a waiver of subrogation,
-          to prevent the invalidation of the insurance coverage by reason of the waiver contained in this Section.
-          Subcontractor agrees to the foregoing exculpation provisions with full knowledge that it is solely responsible
-          for obtaining such insurance as it may deem necessary to protect itself against any loss or damages for which
-          it has hereby exculpated Contractor.
-        </td>
-      </tr>
-    </table>
-    <br/>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>9.4</u></td>
-        <td>
-          <u><b>Payment and Performance Bonds - </b></u> 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          To the extent required by Section 1.1 (g) above, Subcontractor shall deliver to Contractor separate
-          performance and payment bonds, in a form meeting the requirements in this Section, each with a penal sum
-          amount equal to one hundred percent (100%) of the Subcontract Amount. The subcontractor shall pay
-          promptly, before the same becomes past due, all premiums on said bonds, including any additional premiums
-          applicable to any Change Orders. Any such performance bond furnished hereto shall provide for the faithful
-          performance of the obligations set forth in this Subcontract including without limitation, the completion of
-          all Work set forth in this Subcontract including Work added or modified through Change Orders irrespective
-          of consent of surety and fulfillment of all warranty and guarantee obligations thereunder. Any such payment
-          bond furnished hereto shall provide for the faithful performance of the obligations set forth in this
-          Subcontract including without limitation the payment of all labor, services, tools and equipment (including
-          rental thereon), materials and supplies. Each bond shall include a stipulation that no change, extension of
-          time, alteration, or addition to the undertakings, covenants, terms, conditions, warranties, guarantees and
-          other obligations under the Subcontract or the scope of work to be performed thereunder shall in any way
-          affect the bond, and each bond shall further include a waiver of a notice any such change, extension of time,
-          alteration or addition. In addition, each bond shall include a statement acknowledging that the surety on each
-          said bond shall be bound, jointly and severally, by any determination or decision which is binding on
-          Subcontractor and shall, on demand, pay to Contractor any sums for which Subcontractor may be liable to
-          Contractor.
-        </td>
-      </tr>
-    </table>
-
-    <br/>
-    <p class="article-title" border="1px" width="100%" padding-top="10px" padding-bottom="10px">ARTICLE 10 - MISCELLANEOUS REQUIREMENTS AND SPECIAL PROVISIONS</p>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>10.1</u></td>
-        <td>
-          <u><b>Harassment and Offensive Behavior - </b></u> 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Contractor is committed to maintaining a work environment that is free of harassment and offensive
-          behavior, and Contractor strictly prohibits such behavior. Harassment and offensive behavior prohibited by
-          this policy includes but is not limited to requests to engage in illegal, immoral, or unethical conduct, or
-          negative comments or actions based on any person’s race, creed, color, age, sex, national origin, marital
-          status, sexual orientation, status with regard to public assistance, or the presence of a physical, sensory or
-          mental disability. Neither Subcontractor nor any of its Sub-subcontractor’s shall engage in any harassment or
-          offensive behavior in connection with the Subcontract, the Work, or the Project. Subcontractor shall
-          immediately address any claim of harassment or offensive behavior in connection with the Subcontract, the
-          Work, or the Project. Subcontractor shall immediately address any claim of harassment or offensive behavior
-          involving it or its sub-subcontractors, properly discipline any person determined to have engaged in such
-          conduct, including dismissal or removal from the Project where appropriate, and use its best efforts to ensure
-          that such conduct does not reoccur.
-        </td>
-      </tr>
-    </table>
-    <br/>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>10.2</u></td>
-        <td>
-          <u><b>Contractor's Remedies Are Not Exclusive - </b></u> 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          The remedies provided to Contractor in the Subcontract are cumulative and not exclusive and additional to
-          any other remedies available to Contractor under this Subcontract or applicable law.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>10.3</u></td>
-        <td>
-          <u><b>Damages Limitation - </b></u> 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          In no event shall Contractor be liable to Subcontractor or any of its sub-subcontractor(s), whether based on
-          delay, contract, tort, negligence, warranty, indemnity, strict liability, error or omission or otherwise, for any
-          consequential, special, incidental, indirect, exemplary, multiple or punitive damages or damages (including,
-          but not limited to, lost profits on other projects and/or damages from an alleged loss of liquidity, bonding
-          capacity, or other fiscal status) arising from or in connection with loss of use or loss of revenue or profit,
-          actual or anticipated or otherwise, and Subcontractor hereby releases Contractor from any such liability. This
-          mutual waiver shall not preclude the assessment of liquidated damages or limit in any way a party’s rights
-          and remedies related to the other party’s negligence or willful misconduct.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>10.4</u></td>
-        <td>
-          <u><b>Survival - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          The applicable provisions of Articles 7, 8, 9, and any other provision of the Subcontract that either: (1)
-          provides for limitation of or protection against liabilities between Contractor and Subcontractor; or (2)
-          expressly or by implication comes into or continues in force and effect after Subcontractor’s completion of
-          the Work, shall survive termination of the Subcontract and Subcontractor’s completion of the Work.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>10.5</u></td>
-        <td>
-          <u><b>Additional Documents - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          This Subcontract represents the entire integrated agreement between the parties with respect to the Work or
-          the Project and supersedes all prior negotiations, proposals, correspondence, representations or agreements,
-          whether written or oral, express or implied. This Subcontract may only be amended or modified in a Change
-          Order or other writing signed by both Contractor and Subcontractor. The failure of Contractor to enforce at
-          any time or for any period any one or more of the provisions of the Subcontract shall not be construed as a
-          waiver of any such provision or provisions. No defense, privilege, right, or other term of this Subcontract
-          (including Section 10.6) may be waived orally or by conduct and instead may only be waived by an express
-          and undisputable waiver in writing signed by the party against whom such waiver is sought to be enforced.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>10.6</u></td>
-        <td>
-          <u><b>Attorney's Fees - </b></u> 
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          In the event the Subcontractor asserts any frivolous claims against Contractor (or submits a Subcontractor
-          adjustment request that has no substantial merit or that is based in whole or in part upon materially inaccurate
-          assertions), Contractor shall be entitled to collect from Subcontractor by offset or otherwise any and all costs
-          and expenses (including but not limited to reasonable attorney's fees) incurred by Contractor in investigating,
-          responding to, defending against and resolving such claim or request. If the Contractor recovers on any
-          claims against Subcontractor arising from the breach of this Subcontract or any other event in connection
-          with the Project pursuant to Article 7 or otherwise, the Contractor shall be entitled to recover its reasonable
-          attorneys’ fees, expenses of counsel, and court or arbitration costs.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>10.7</u></td>
-        <td>
-          <u><b>Assignment - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Subcontractor acknowledges and agrees that none of its rights or obligations under the Subcontract may be
-          assigned or delegated without the prior written consent of the Contractor.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>10.8</u></td>
-        <td>
-          <u><b>Notices - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          All notices required or permitted pursuant to this Subcontract shall be in writing and sent to the parties via
-          their authorized representatives as set forth in Section 1.1, or his or her duly noticed replacement. Notice
-          shall be deemed delivered only upon receipt. Notice may be sent only via hand delivery, via nationally
-          recognized overnight delivery service, via facsimile, but only to the extent the party sending the facsimile
-          uses a machine that produces printed confirmation of delivery and retains the printed confirmation
-          evidencing that the transmission was successfully completed as proof of delivery, or E-mail.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>10.9</u></td>
-        <td>
-          <u><b>Special Terms and Conditions - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Any special terms and conditions set forth in “ Exhibit I” hereto shall control over any contrary term in this
-          Subcontract or any other exhibits hereto.
-        </td>
-      </tr>
-    </table>
-        <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>10.10</u></td>
-        <td>
-          <u><b>Counterparts - </b></u>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          This Subcontract may be executed and delivered in one or more counterparts, any one of which need not
-          contain the signatures of more than one person, but all such counterparts taken together will constitute one
-          and the same instrument. Delivery of an executed counterpart of a signature page to this Subcontract by
-          electronic mail or facsimile shall be effective as delivery of a mutually executed counterpart to this
-          Subcontract.
-        </td>
-      </tr>
-    </table>
-    <div padding-top="-125px" align="center" page-break-before="always" style="header: none; footer: none; header-height: 0cm; footer-height: 0cm;">
-      <img src="https://6962009.app.netsuite.com/core/media/media.nl?id=448582&amp;c=6962009&amp;h=yTFN9_V3MoQBBugQDtdmgbh_zyY7Z2GUTD8radfByHXxgGkz" width="125%" height="125%"></img>
-    </div>
-    <p class="article-title" border="1px" width="100%" padding-top="10px" padding-bottom="10px" page-break-before="always">Exhibit A - Subcontractor's Scope of Work / Specific Requirements</p>
-    <table class="clause" style="width:100%" page-break-after="always">
-      <tr>
-        <td>
-          Contractor contracts with Subcontractor as an independent contractor to furnish and provide all labor, supervision,
-          materials, equipment, tools, services, submittals, transportation, safety measures, permits (unless specifically provided
-          by others), and all other resources necessary for the complete and proper performance of the Work described herein in
-          strict accordance with the Contract Documents, applicable laws, codes, regulations, and industry standards. Unless
-          expressly identified in the Exclusions section of this Subcontract, SC# , all items reasonably required to
-          execute and complete the Work in accordance with Contract Documents shall be deemed included, whether or not
-          specifically listed.
-        </td>
-      </tr>
-    </table>
-    <div page-break-after="always" >
-    </div>
-    <div padding-top="-125px" page-break-before="always" align="center">
-      <img src="https://6962009.app.netsuite.com/core/media/media.nl?id=448583&amp;c=6962009&amp;h=AdmO8qJmeBrx08SfrNBWsWZR6cjtJameswNcXGF1XfMsxIgJ"  width="125%" height="125%"></img>
-    </div>
-    <p class="article-title" border="1px" width="100%" padding-top="10px"  page-break-before="always" padding-bottom="10px">Exhibit O - SECURITY POLICY AND NON-DISCLOSURE AGREEMENT (NDA)</p>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td>
-          This Security Policy and Non-Disclosure Agreement (the "Agreement") is made between the Contractor and the
-          Subcontractor engaged in construction-related services, under SC# . This Agreement ensures that all
-          data, project information, drawings, and communications are handled in a secure, confidential, and professional
-          manner.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>1</u></td>
-        <td>
-          <b><u>Purpose - </u></b>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          The purpose of this Agreement is to protect confidential and proprietary information shared between the
-          Contractor and Subcontractor in connection with the Project, including but not limited to plans, drawings,
-          specifications, project data, client details, financial information, data and any other sensitive materials.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>2</u></td>
-        <td>
-          <b><u>Confidential Information - </u></b>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          Confidential Information includes all non-public information disclosed in oral, written, or electronic form,
-          such as project documents, drawings, bids, estimates, Prime Contractor, and Owner data. The Subcontractor
-          agrees not to disclose, reproduce, or use any such information for purposes other than the contracted work.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>3</u></td>
-        <td>
-          <b><u>Security Policy -</u></b>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          All project-related data and documentation shall be securely stored and transmitted. Subcontractors must ensure
-          that company devices, networks, and software systems used for project activities are password-protected and
-          safeguarded against unauthorized access. Digital files must be encrypted where applicable.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>4</u></td>
-        <td>
-          <b><u>Data Handling and Return - </u></b>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-        Upon completion or termination of this subcontract, all confidential materials, documents, and data
-        (including electronic copies) must be returned or destroyed at the Contractor’s request. The Subcontractor
-        shall certify in writing that all confidential materials have been returned or deleted.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>5</u></td>
-        <td>
-          <b><u>Exceptions - </u></b>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          This Agreement does not apply to information that: (a) is publicly available through no fault of the
-          Subcontractor; (b) was independently developed without reference to the Contractor’s confidential
-          information; or (c) is required by law to be disclosed (with prior written notice to the Contractor).
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>6</u></td>
-        <td>
-          <b><u>Duration - </u></b>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          This Agreement remains in effect during the term of the Subcontract and for a period of five (5) years
-          thereafter, regardless of whether the Project has been completed or terminated. Upon completion, expiration,
-          or termination of the Subcontract, the Subcontractor shall, with or without the Contractor’s written direction,
-          promptly return, delete, or destroy all confidential and proprietary materials, records, drawings, and data
-          (including electronic copies) obtained or created in connection with this Project. The Subcontractor shall not
-          retain any copies, summaries, or derivative works of such materials unless expressly authorized in writing by
-          Contractor. Upon request, the Subcontractor shall provide written certification confirming all information has
-          been returned or permanently destroyed.
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>7</u></td>
-        <td>
-          <b><u>Remedies - </u></b>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          The Contractor may seek injunctive relief, damages, or both in the event of unauthorized disclosure or
-          misuse of confidential information. The Subcontractor acknowledges that monetary damages alone may not
-          be sufficient to remedy such breaches
-        </td>
-      </tr>
-    </table>
-    <table class="clause" style="width:100%;">
-      <tr>
-        <td class="bullet"><u>8</u></td>
-        <td>
-          <b><u>Governing Law - </u></b>
-        </td>
-      </tr>
-      <tr>
-        <td class="bullet">&nbsp;</td>
-        <td>
-          This Agreement shall be governed by and construed in accordance with the laws of the state in which the
-          Project is located.
-        </td>
-      </tr>
-    </table>
-
-    <p class="article-title" border="1px" width="100%" padding-top="10px" padding-bottom="10px" font-size="18pt" page-break-before="always">ACKNOWLEDGEMENT AND ACCEPTANCE</p>
-    <table class="clause">
-      <tr>
-        <td>
-          Subcontractor hereby acknowledges receipt of, and agrees to be bound by, all Exhibits and documents referenced in
-          this Subcontract, whether incorporated within the body of this Subcontract or transmitted separately. Execution of this
-          Subcontract constitutes Subcontractor’s full and unconditional acceptance of the Subcontract in its entirety, including
-          all terms and conditions, obligations, and incorporated Exhibits. Subcontractor’s execution of this Agreement shall
-          serve as conclusive evidence of such acknowledgment and acceptance, and Subcontractor shall be bound by all terms
-          and provisions of the Subcontract and all referenced documents as if fully set forth herein.
-        </td>
-      </tr>
-    </table>
+<!-- ===================== PAGE 1: PURCHASE ORDER ===================== -->
+<table>
+  <tr>
+    <td style="width:55%;">
+      <#if logoUrl?has_content><img src="${logoUrl}" style="width:150px; height:70px;" /></#if>
+      <p class="sub-name">${subName}</p>
+      <p class="sub-addr">${subAddr}</p>
+    </td>
+    <td style="width:45%;" align="right">
+      <p class="doc-title">PURCHASE ORDER</p>
+      <p class="po-num">${record.tranid}</p>
+      <table class="meta" align="right" style="width:260px;">
+        <tr><td class="lbl">DATE</td><td class="val">${record.trandate}</td></tr>
+        <tr><td class="lbl">MEMO</td><td class="val">${record.memo}</td></tr>
+        <tr><td class="lbl">TERMS</td><td class="val">${record.terms}</td></tr>
+        <tr><td class="lbl">PROJECT</td><td class="val">${projectName}</td></tr>
+        <tr><td class="lbl" style="border-bottom:0;">CUSTOMER NAME</td><td class="val" style="border-bottom:0;">${customerName}</td></tr>
+      </table>
+    </td>
+  </tr>
+</table>
+<div class="accent-bar" style="margin-top:12px;"></div>
 
 
-    <!-- Contractor / Subcontractor heading line -->
-    <table width="100%" class="heading-row"
-      margin-top="15px" font-size="13pt">
-      <tr>
-        <td width="50%"  margin-right="25px" align="center" border="1px">
-          <span class="label">CONTRACTOR:&nbsp;</span>
-        </td>
-        <td width="50%" margin-left="25px" align="center" border="1px">
-          <span class="label">SUBCONTRACTOR:&nbsp;</span>
-        </td>
-      </tr>
-    </table>
-    <!-- Signature boxes -->
-    <table width="100%" margin-top="5px" border="0.5px">
-      <tr>
-        <td border-right=".5px" width="50%" align="center" padding-top="8px"><i>Mullins Mechanical &amp; Welding, LLC</i></td>
-        <td border-right=".5px" width="50%" align="center" padding-top="8px"><i>${record.entity}</i></td>
-      </tr>
-      <tr>
-        <td border-right=".5px" width="50%" style="display: flex;" align="left"> 
-          <label for="by_mullins">By:</label>
-          <input width="100%" type="text" id="by_mullins" name="by_mullins" style="float:right"></input>
-        </td>
-        <td width="50%" style="display: flex;" align="left"> 
-          <label for="by_vendor">By:</label>
-          <input type="text" id="by_vendor" name="by_vendor" style="float:right"></input>
-        </td> 
-      </tr>    
-            <tr>
-        <td border-right=".5px" width="50%"> 
-          <label for="title_mullins">Title:</label>
-          <input type="text" id="title_mullins" style="float:right" name="title_mullins"></input>
-        </td>
-        <td width="50%"> 
-          <label for="title_vendor">Title:</label>
-          <input type="text" id="title_vendor" style="float:right" name="title_vendor"></input>
-        </td>      
-      </tr>
-            <tr>
-        <td border-right=".5px" width="50%"> 
-          <label for="date_mullins">Date:</label>
-          <input type="text" id="date_mullins" style="float:right" name="date_mullins"></input>
-        </td>
-        <td width="50%"> 
-          <label for="date_vendor">Date:</label>
-          <input type="text" id="date_mullins" style="float:right" name="date_mullins"></input>
-        </td>      
-      </tr>
-      <tr>
-        <td border-right=".5px" width="50%"> 
-          Signed:
-        </td>
-        <td width="50%"> 
-          Signed:
-        </td>      
-      </tr>
-      <tr>
-        <td padding-bottom="10px" border-right=".5px" width="50%"> 
-          <table height="20pt" width="90%" padding-left="40px">
-            <tr>
-              <td padding-left="40px" border-bottom="1px"></td>
-            </tr>
-          </table>
-        </td>
-        <td padding-bottom="10px" width="50%"> 
-          <table height="20pt" width="90%" padding-left="40px">
-            <tr>
-              <td border-bottom="1px"></td>
-            </tr>
-          </table>
-        </td>     
-      </tr>
-      <tr></tr>
-    </table>
-  </body>
+<table style="margin-top:14px;">
+  <tr>
+    <td style="width:49%;">
+      <table class="addr-box">
+        <tr><td class="addr-head">BILL TO</td></tr>
+        <tr><td class="addr-body">${record.billaddress}</td></tr>
+      </table>
+    </td>
+    <td style="width:2%;"></td>
+    <td style="width:49%;">
+      <table class="addr-box">
+        <tr><td class="addr-head">SHIP TO</td></tr>
+        <tr><td class="addr-body">${record.shipaddress}</td></tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<#if record.item?has_content>
+<table class="items">
+  <thead>
+    <tr>
+      <th align="center" style="width:6%;">LINE #</th>
+      <th align="left" style="width:15%;">ITEM</th>
+      <th align="left" style="width:37%;">DESCRIPTION</th>
+      <th align="right" style="width:9%;">QTY</th>
+      <th align="center" style="width:7%;">UOM</th>
+      <th align="right" style="width:13%;">UNIT COST</th>
+      <th align="right" style="width:13%;">AMOUNT</th>
+    </tr>
+  </thead>
+  <#list record.item as item>
+  <tr<#if item?index % 2 == 1> class="alt"</#if>>
+    <td align="center">${item.custcol_bc_proj_line_num}</td>
+    <td>${item.item}</td>
+    <td>${item.description}</td>
+    <td align="right"><#if item.quantity?has_content && item.quantity != 0>${item.quantity}</#if></td>
+    <td align="center">${item.units}</td>
+    <td align="right"><#if item.rate?has_content>${item.rate}</#if></td>
+    <td align="right"><#if item.amount?has_content && item.amount != 0>${item.amount}</#if></td>
+  </tr>
+  </#list>
+</table>
+</#if>
+
+<table class="totals">
+  <tr>
+    <td style="width:60%;"></td>
+    <td style="width:40%;">
+      <table>
+        <tr><td class="tlbl" align="right" style="width:55%;">Total</td><td class="tval" align="right" style="width:45%;">${record.subtotal}</td></tr>
+        <tr><td class="tlbl" align="right">Tax</td><td class="tval" align="right">${record.taxtotal}</td></tr>
+        <tr class="grand"><td class="tlbl" align="right" style="color:#FFFFFF;">Order Total</td><td class="tval" align="right">${record.total}</td></tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<!-- ===================== PAGES 2-4: SUBCONTRACTOR AGREEMENT (STATIC) - p2: intro + 1-7 | p3: 8-21 | p4: 22-25 ===================== -->
+<pbr/>
+<div class="legal">
+<p class="legal-title" align="center" style="text-align:center;">SUBCONTRACTOR AGREEMENT</p>
+
+<p>This Subcontractor Agreement (“Agreement”) is entered into as of the date set forth on the signature page (“Effective Date”), by and between McClintock Electric Inc. (“Contractor”) and the undersigned subcontractor (“Subcontractor”).</p>
+
+<p><span class="sec">1. SCOPE OF WORK.</span> As used herein, the “Project” is as more fully described on Exhibit A attached hereto and made part hereof. The scope of the Project may be amended by the mutual consent of the parties by a work order, statement of work, order form, or other ordering document (each, a “Statement of Work”). A Statement of Work may be placed by email and accepted by an email confirmation receipt. Each Statement of Work is subject to the terms of, and is deemed incorporated into, this Agreement and is effective beginning on the date set forth thereon. Subcontractor agrees to follow all reasonable rules, regulations, and codes of conduct of Contractor, as Contractor may determine from time to time.</p>
+
+<p><span class="sec">2. PRIME CONTRACT.</span> Subcontractor shall be bound to Contractor by the terms of this Agreement and of the contract documents between Contractor and the customer (“Prime Contract”), and shall assume toward Contractor all the obligations and responsibilities which Contractor, by those documents, assumes toward the customer, insofar as applicable to this Agreement, provided that where any provision of the contract documents between Contractor and the customer is inconsistent with any provision of this Agreement, this Agreement shall govern.</p>
+
+<p><span class="sec">3. APPROVAL BY CUSTOMER.</span> If the customer cancels the Prime Contract, suspends work thereunder or eliminates a portion of the work, the rights of Subcontractor in reference to work already done hereunder shall be the same as the rights of Contractor against the customer under the Prime Contract, except that the amounts, if any, to be paid by Contractor to Subcontractor shall be computed on the basis of the prices used in arriving at the price of this Agreement as determined under Section 4 of this Agreement; provided, however, Contractor shall in no event be required to pay Subcontractor more than Contractor receives from the customer for the work done pursuant to this Agreement.</p>
+
+<p><span class="sec">4. PRICE.</span> As full compensation for the performance of this Agreement, Contractor shall pay Subcontractor the amount set forth on Exhibit A, subject to additions and deductions as provided for in this Agreement. Subcontractor shall comply with Federal, State, and local tax laws, social security acts, unemployment compensation acts and workers’ compensation acts related to the performance of this Agreement.</p>
+
+<p><span class="sec">5. PAYMENT.</span> Payment shall be due to Subcontractor within five (5) days after: (i) the work and materials set forth in this Agreement are fully completed and performed in accordance with Contractor’s requirements; and (ii) Contractor has received from the customer payment in full. If the customer has failed for whatever reason to issue full payment to Contractor, Contractor – under no circumstances – is responsible to Subcontractor for such unpaid sums until paid by customer. The parties to this Agreement specifically acknowledge and agree that a condition precedent to the obligation of Contractor to pay Subcontractor is the payment to Contractor by the customer; this provision does not merely set forth the time at which payment must be made to Subcontractor. Subcontractor acknowledges that this is a “pay-if-paid” provision, that the risk of the customer’s non-payment is being shifted from Contractor to Subcontractor, and that Subcontractor may not be paid if the customer fails to pay Contractor for work performed and/or materials provided by Subcontractor. Notwithstanding any provisions to the contrary, Contractor may withhold payments from Subcontractor (whether or not Contractor has been paid by customer) where Contractor, the architect/engineer, or customer discovers evidence, makes observations, or has determined that any of the following events may exist or have occurred: (a) Subcontractor has failed to timely remedy its defective work or defective materials; (b) third-party claims have been or may be filed against the customer, Contractor, architect/engineer or Project arising out of actions or transactions attributable to Subcontractor; (c) Subcontractor failed to make prompt payment to other subcontractors, laborers, or materialmen; (d) Subcontractor’s work is delayed such that the Project will not be substantially or finally complete within the time specified in the Prime Contract; or (e) Contractor may be subject to liquidated damages or actual damages as a result of anticipated delays or other events caused either in whole or in part by Subcontractor.</p>
+
+<p>In cases where Contractor, in its sole discretion, has determined that any of the foregoing events may exist or have occurred, Contractor, in addition to any other remedies, may deduct any damages, costs and expenses incurred as a result of or in any way associated with the existence or occurrence of such event(s) from any money then due or thereafter to become due to Subcontractor, including but not limited to Contractor’s attorney’s fees.</p>
+
+<p><span class="sec">6. TIME OF COMMENCEMENT AND COMPLETION.</span> Time is of the essence for all aspects of the Agreement. No extension of time will be valid without Contractor’s written consent after timely claim made by Subcontractor in accordance with this Agreement. If Subcontractor defaults on any portion of the work outlined in this Agreement, Contractor reserves the right to employ others to satisfactorily complete this portion of the work and deduct the cost for so doing from the price of this Agreement as set forth in Section 4 of this Agreement and to seek any other damages, costs or expenses incurred.</p>
+
+<p><span class="sec">7. CLAIMS.</span> Subcontractor shall make all claims to Contractor for additional work, extensions of time, and damage for delays or otherwise: in writing and within five (5) days of the occurrence of the event giving rise to such claim. The failure to notify Contractor as provided above shall constitute a waiver of Subcontractor’s right to any damages, additional compensation or extensions of time.</p>
+
+</div>
+<pbr/>
+<div class="legal">
+<p><span class="sec">8. CONFIDENTIALITY.</span> Subcontractor acknowledges that during the term of this Agreement, it may be provided with certain proprietary information, including, without limitation prices, data, reports, technical information, trade secrets, know-how, processes, and customer information (“Confidential Information”). Subcontractor agrees that it will not, either during or after the term of this Agreement, for any reason, publish or disclose to any third party, except to its corporate affiliates, without the advance, express written authorization from Contractor, any such Confidential Information of the other party, nor, except to the extent such Confidential Information is necessary in performance of this Agreement, will it use such Confidential Information. Subcontractor will use the same degree of care, but no less than a reasonable degree of care, as the Subcontractor uses with respect to its own similar information to protect the Confidential Information of the Contractor in accordance with this Agreement. The obligations and duties imposed by this Agreement with respect to any Confidential Information may be enforced by Contractor against any and all representatives of Subcontractor to whom such Confidential Information was disclosed or otherwise made available by Subcontractor. The requirements of this Section shall survive for two (2) years after the termination of this Agreement. Upon termination or expiration of this Agreement, and upon request of Contractor, all materials and copies of Confidential Information shall be immediately returned to Contractor.</p>
+
+<p><span class="sec">9. NO FURTHER SUBCONTRACTING OR ASSIGNMENT OF AGREEMENT.</span> Subcontractor shall not assign this Agreement or any aspect of the Agreement (other than the acquisition of materials), including any further subcontracting of Subcontractor’s work on the Project, without first obtaining the written approval of Contractor.</p>
+
+<p><span class="sec">10. AUDIT AND ACCESS.</span> Upon reasonable request by Contractor, Subcontractor shall provide any requested records to establish and verify Subcontractor’s compliance with this Agreement and all applicable laws.</p>
+
+<p><span class="sec">11. QUALITY OF WORK.</span> Subcontractor warrants that all work performed and materials furnished under this Agreement shall be of good quality, free from faults and defects and in conformance with the Agreement. All work and materials not conforming to these standards may be considered defective. The warranty provided in this paragraph shall be in addition to and not in limitation of any other warranty or remedy required by law or by the Agreement.</p>
+
+<p><span class="sec">12. FIELD DIMENSIONS.</span> Subcontractor is responsible for taking all appropriate field dimensions to ensure that its materials or construction work are installed satisfactorily on the Project. No request for additional funds will be allowed for items not fitting due to lack of field dimensions.</p>
+
+<p><span class="sec">13. WORKING CONDITIONS.</span> Subcontractor shall be responsible for cleaning up its own debris at all times and in a continuous fashion. In the event Contractor finds it necessary to clean up Subcontractor’s debris, any cleanup expenses incurred by Contractor—or repairs to other areas damaged by Subcontractor—shall be backcharged to Subcontractor and deducted from its final payment. Subcontractor shall verify with Contractor’s job superintendent that cleanup of Subcontractor’s debris is satisfactory.</p>
+
+<p><span class="sec">14. SAFETY.</span> Subcontractor shall take all safety precautions with respect to his work, shall comply with all safety measures initiated by Contractor and with all applicable laws, ordinances, rules, regulations and orders of any public authority for the safety of persons or property in accordance with the requirements of the Agreement. Subcontractor shall report any injury suffered by any of its employees at the site to Contractor within three (3) days of the injury.</p>
+
+<p><span class="sec">15. SAFETY AUDIT.</span> From time to time, at the sole discretion of Contractor, Contractor may perform a safety audit of Subcontractor to ensure that Subcontractor’s compliance with Section 14 of this Agreement and the Contractor’s rules, regulations, and code of conduct related to safety measures and procedures. The criteria for a safety audit shall include, but not be limited to: (i) TRIR; (ii) EMR; (iii) DART; and (iv) any other metric or standard determined to be applicable in the sole discretion of Contractor. If Subcontractor fails to pass Contractor’s safety audit, Contractor and Subcontractor shall within three (3) days of the failed safety audit shall mutually agree upon an acceptable mitigation plan to eliminate non-compliance with Contractor’s safety rules, regulations and code of conduct. If Subcontractor fails to comply with the adopted mitigation plan, Contractor shall have the right to immediately terminate this Agreement.</p>
+
+<p><span class="sec">16. PROGRESS REPORTS.</span> Subcontractor shall furnish periodic progress reports on the work as reasonably requested by Contractor, including information on the status of materials and equipment under this Agreement that may be in the course of preparation or manufacture.</p>
+
+<p><span class="sec">17. COMPLIANCE WITH LAW.</span> Subcontractor shall give all notices and comply with all laws, ordinances, rules, regulations and orders of any public authority bearing on the performance of the work under this Agreement. Subcontractor shall secure and pay for all permits, fees and licenses necessary for the execution of the work described in this Agreement, unless otherwise agreed to by the parties in writing.</p>
+
+<p><span class="sec">18. APPROVAL OF WORK.</span> Subcontractor agrees that all work shall be done subject to the final approval of Contractor. Final approval shall be in the Contractor’s sole discretion. Contractor’s decisions shall be final.</p>
+
+<p><span class="sec">19. ENTIRE AGREEMENT.</span> This Agreement together with any amendments, exhibits, or Statements of Work shall constitute the entire understanding between the parties with respect to the subject matter contained herein and supersedes all prior agreements and understandings between the parties with respect to such subject matter. Neither this Agreement nor any term or provision hereof may be changed or waived orally but only by a signed, written agreement, except as otherwise provided for herein.</p>
+
+<p><span class="sec">20. CHOICE OF LAW.</span> This Agreement and any questions with respect to its construction, interpretation or performance shall be governed by and determined in accordance with the laws of the State of Ohio; any dispute regarding this Agreement shall be venued in the Common Pleas Court of Wayne County, Ohio.</p>
+
+<p><span class="sec">21. ASSIGNMENT OF WARRANTIES.</span> Subcontractor assigns to Contractor all of its right, title and interest in and to any and all warranties, express or implied, obtained by Subcontractor from Subcontractor’s lower tier subtrades or suppliers, whether conferred by contract or imposed by law, as a result of work performed and/or materials and equipment furnished to the Project.</p>
+
+</div>
+<pbr/>
+<div class="legal">
+<p><span class="sec">22. LIQUIDATED DAMAGES.</span> In the event of a delay in the Project, Subcontractor shall pay liquidated damages to Contractor in an amount equal to the greater of (i) $500 per day or (ii) Subcontractor’s proportional share of the liquidated damages set forth in the Contract. Contractor and Subcontractor, recognizing the inherent difficulty in determining the amount of damages that would be owed in such cases, specifically agree these liquidated damages are not punitive in nature, but are intended as a reasonable estimate of compensation for Contractor’s actual damages arising out of Subcontractor’s delayed completion of the work.</p>
+
+<p><span class="sec">23. INDEMNITY.</span> To the fullest extent permitted by law, Subcontractor shall indemnify, defend (at Subcontractor’s sole expense) and hold harmless Contractor, the customer, affiliated companies of Contractor, their parents, joint ventures, representatives, members, designees, officers, directors, shareholders, employees, agents, successors, and assigns (“Indemnified Parties”), from and against any and all claims for bodily injury, death or damage to property, demands, damages, actions causes of action, suits, losses, judgments, obligations and any liabilities, costs and expenses (including but not limited to investigative and repair costs, attorneys fees and costs and consultant fees and costs) (“Claims”) which arise or are in any way connected with the work performed, materials furnished, or services provided under this Agreement by Subcontractor or its agents. These indemnity and defense obligations shall apply to any acts or omissions, negligent or willful misconduct of Indemnified Parties.</p>
+
+<p><span class="sec">24. ATTORNEYS’ FEES.</span> If Contractor employs an attorney to institute legal action against Subcontractor (or any of its lower tier subtrades) or to enforce any of the provisions of the Agreement or to defend or protect its interests in any matter arising out of this Agreement, then Contractor shall be entitled to recover from Subcontractor, in addition to any other damages, its reasonable attorneys’ fees, costs, charges and expenses incurred therein.</p>
+
+<p><span class="sec">25. INDEPENDENT CONTRACTOR RELATIONSHIP.</span> The parties hereby acknowledge and agree that Subcontractor is an independent contractor of Contractor. Subcontractor is not an employee or agent of Contractor. This Agreement shall not be construed as one of employment. Subcontractor is solely responsible for, and accepts exclusive liability for, the payment of any taxes, including, without limitation, all federal, state and local income taxes, social security tax, unemployment tax, workers’ compensation, and any other required fees or taxes. Subcontractor will not receive any benefits from Contractor other than the compensation stated herein.</p>
+</div>
+
+<!-- ===================== SIGNATURE BLOCK (STATIC) - follows section 25 on page 4 ===================== -->
+<br/><br/><br/>
+<div class="legal">
+<p>The parties have caused this Agreement to be duly executed as of ___________________, 20____.</p>
+<table class="sig" style="margin-top:30px;">
+  <tr>
+    <td style="width:48%;" class="sig-head">CONTRACTOR</td><td style="width:4%;"></td>
+    <td style="width:48%;" class="sig-head">SUBCONTRACTOR</td>
+  </tr>
+  <tr>
+    <td>McClintock Electric Inc.</td><td></td>
+    <td>_________________________________</td>
+  </tr>
+  <tr><td style="padding-top:22px;">By: ______________________________</td><td></td><td style="padding-top:22px;">By: ______________________________</td></tr>
+  <tr><td>Name: ___________________________</td><td></td><td>Name: ___________________________</td></tr>
+  <tr><td>Title: ____________________________</td><td></td><td>Title: ____________________________</td></tr>
+</table>
+</div>
+
+<!-- ===================== PAGE 5: EXHIBIT A (STATIC) ===================== -->
+<pbr/>
+<div class="legal">
+<p class="legal-title" align="center" style="text-align:center; margin-bottom:2px;">Exhibit A</p>
+<p class="legal-sub" align="center" style="text-align:center;">Project Business Terms</p>
+
+<p class="sec">Scope of Work:</p>
+<div class="blank-area"></div>
+
+<p class="sec">Pricing Terms:</p>
+<div class="blank-area"></div>
+
+<p class="sec">Insurance Requirements:</p>
+<p>Upon execution of this Agreement, and prior to the Subcontractor’s commencing any work or services with regard to the Project, the Subcontractor shall carry:</p>
+
+<p class="ins-item"><b>A.</b> Commercial General Liability insurance with limits of not less than $1,000,000 each occurrence, with a $2,000,000 general aggregate on a per project basis. Such policy shall include all major aspects of coverage including but not limited to Bodily Injury and Property Damage, Premises/Operations, Products/Completed Operations, Personal and Advertising Injury, Independent Contractors and Contractual Liability. The policy shall include McClintock Electric Inc, and any of its subsidiary and affiliated entities, their respective directors, officers, employes and agents, as Additional Insureds via a CG 2010 11/85 form, a combination of CG 2010 (or CG 2033 or CG 2038) and CG 2037 forms with edition dates of 10/01, 07/04, or 04/13 to provide ongoing and completed operations, or manuscript form(s) providing equivalent coverage (i.e. coverage for the Additional Insureds must be Primary and Non-Contributory, must include completed operations coverage, and must not be limited to vicarious liability coverage only), which form(s) must be accepted and approved by Contractor or its insurance/risk manager. The policy shall also include a Waiver of Subrogation endorsement in favor of the Additional Insureds listed above.</p>
+
+<p class="ins-item"><b>B.</b> Business Automobile Liability insurance with limits of not less than $1,000,000 Combined Single Limit for bodily injury and property damage covering all vehicles used in connection with Subcontractor’s Work. The policy must provide coverage for the Additional Insureds, either by policy terms or by endorsement attached to the policy, for any liability incurred by any of them due to the actions of Subcontractor.</p>
+
+<p class="ins-item"><b>C.</b> Workers Compensation and Occupational Disease insurance in accordance with all applicable state and federal laws, with Employers Liability insurance limits of at least $500,000/$500,000/$500,000. The policy shall include a Waiver of Subrogation endorsement in favor of the Additional Insureds listed in A. above.</p>
+
+<p class="ins-item"><b>D.</b> Excess Umbrella Liability insurance with limits of at least $1,000,000 per occurrence and in the aggregate.</p>
+
+<p>The insurance coverage required shall be of sufficient type, scope, and duration to ensure coverage for the Contractor or customer for liability related to any manifestation date within the applicable statutes of limitation and/or repose which pertain to any work performed by or on behalf of the Contractor or customer in relation to the project. Subcontractor agrees to maintain the above insurance for the benefit of Contractor and customer for the period of ten years after the date of substantial completion of the Project.</p>
+
+<p>Each Certificate of Insurance shall provide that the insurer must give the Contractor at least 30 days prior written notice of cancellation and termination of the Contractor’s coverage there under.</p>
+
+<p class="sec">Miscellaneous Terms:</p>
+<div class="blank-area"></div>
+</div>
+
+</#if>
+</body>
+
+</#if>
 </pdf>
