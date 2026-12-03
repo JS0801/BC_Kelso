@@ -151,6 +151,7 @@ define(['N/render', 'N/search', 'N/record', 'N/file'],
                 coNumber: '', coName: '', coDate: '', coDateLong: '', coStatus: '',
                 vendorName: '', vendorAddr1: '', vendorAddr2: '', vendorCity: '', vendorState: '', vendorZip: '',
                 contractNo: '',
+                poWriter: '',
                 poOriginalAmount: 0,
                 poCurrentAmount: 0,
                 lines: []
