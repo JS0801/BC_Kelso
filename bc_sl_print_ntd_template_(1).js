@@ -10,7 +10,7 @@
  * standard Print button (record, subsidiary, companyInformation, etc.).
  * The PDF template used is the one set on the transaction's custom form.
  */
-define(['N/render', 'N/search', 'N/log'], (render, search, log) => {
+define(['N/render', 'N/record', 'N/log'], (render, record, log) => {
 
     const onRequest = (context) => {
         const { request, response } = context;
@@ -30,17 +30,45 @@ define(['N/render', 'N/search', 'N/log'], (render, search, log) => {
             //     id: recId,
             //     columns: ['customform']
             // });
-            const formId = 338;
+const poRecord = record.load({
+    type: recType,
+    id: Number(recId),
+    isDynamic: false
+});
 
-            const options = {
-                entityId: Number(recId),
-                printMode: render.PrintMode.PDF,
-                inCustLocale: true
-            };
-            if (formId) options.formId = Number(formId);
+const renderer = render.create();
 
-            const pdfFile = render.transaction(options);
-            response.writeFile({ file: pdfFile, isInline: true });
+renderer.setTemplateByScriptId({
+    scriptId: 'custtmpl_677_6962009_651'
+});
+
+renderer.addRecord({
+    templateName: 'record',
+    record: poRecord
+});
+
+// Required for the subsidiary-based branches in your XML.
+const subsidiaryId = poRecord.getValue({
+    fieldId: 'subsidiary'
+});
+
+if (subsidiaryId) {
+    renderer.addRecord({
+        templateName: 'subsidiary',
+        record: record.load({
+            type: record.Type.SUBSIDIARY,
+            id: Number(subsidiaryId),
+            isDynamic: false
+        })
+    });
+}
+
+const pdfFile = renderer.renderAsPdf();
+
+response.writeFile({
+    file: pdfFile,
+    isInline: true
+});
 
         } catch (e) {
             log.error({ title: `onRequest ${e.name}`, details: `${e.message}\n${e.stack}` });
