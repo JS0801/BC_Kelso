@@ -63,11 +63,7 @@
     <tr>
       <td style="width: 140pt;"><img src="${logoUrl}" style="width: 135pt; height: 117pt;" /></td>
       <td style="width: 150pt; padding-top: 22pt; line-height: 120%;">
-        <span class="b">NTD Mechanical</span><br/>
-        ${(d.subAddr1!"")?html}<br/>
-        <#if (d.subAddr2!"")?has_content>${d.subAddr2?html}<br/></#if>
-        ${(d.subCity!"")?html}, ${(d.subState!"")?html} ${(d.subZip!"")?html}<br/>
-        ${fmtPhone(d.subPhone!"")?html}
+                <span class="b">NTD Mechanical</span><br/><#if (d.subAddr1!"")?trim?has_content>${(d.subAddr1!"")?trim?html}<br/></#if><#if (d.subAddr2!"")?trim?has_content>${(d.subAddr2!"")?trim?html}<br/></#if>${(d.subCity!"")?trim?html}, ${(d.subState!"")?trim?html} ${(d.subZip!"")?trim?html}<br/>${fmtPhone(d.subPhone!"")?html}
       </td>
       <td align="right" style="padding-top: 22pt;">
         <p class="doctype" style="font-size: 16pt; font-weight: bold;"><#if showSignatures>Subcontract CO<#else>Purchase Order CO</#if></p>
@@ -140,7 +136,7 @@
   <!-- ===== Disclaimer ===== -->
   <table style="margin-top: 4pt; border-top: 1pt solid #e00000; border-bottom: 1pt solid #e00000;">
     <tr>
-      <td class="b" style="padding: 3pt 0;">Not valid until signed by both Vendor and Contractor. Signature of the Vendor indicates the Vendors agreement herewith, including any adjustments in the Vendor Sum or Time.</td>
+      <td class="b" style="padding: 3pt 0;">Not valid until signed by both Subcontractor and Contractor. Signature of the Subcontractor indicates the Subcontractor agreement herewith, including any adjustments in the Subcontractor Sum or Time.</td>
     </tr>
   </table>
 <#else>
@@ -182,7 +178,7 @@
   <table style="margin-top: 16pt;">
     <tr>
       <td class="b" style="width: 52%;">Authorized by: NTD Mechanical</td>
-      <td class="b" style="width: 48%;">Accepted by: Vendor</td>
+      <td class="b" style="width: 48%;">Accepted by: Subcontractor</td>
     </tr>
     <tr>
       <td style="padding-top: 6pt;">Cary Reese</td>
