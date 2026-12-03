@@ -148,7 +148,7 @@
   <!-- ===== Totals ===== -->
   <table style="margin-top: 6pt;">
     <tr>
-      <td class="b" style="width: 52%;">The Original Agreement Sum was:</td>
+      <td class="b" style="width: 52%;">Original Subcontract Sum:</td>
       <td class="leader" style="width: 25%;"></td>
       <td align="right" style="width: 23%;">${poOriginal?string(nf)}</td>
     </tr>
