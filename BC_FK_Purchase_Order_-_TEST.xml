@@ -1,0 +1,101 @@
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<pdf>
+<head>
+<macrolist>
+  <macro id="fkfooter">
+    <table style="width: 100%;">
+      <tr><td align="center" style="border-top: 0.75px solid #333333; padding-top: 4px; font-size: 8pt; color: #333333;">10036 Springfield Pike, Cincinnati, OH 45215 | info@feldkampmechanical.com<br/>513.870.0601 | (F) 513.870.0578</td></tr>
+    </table>
+    <table style="width: 100%; margin-top: 6px;"><tr><td style="background-color: #F9B04B; height: 14px;">&nbsp;</td></tr></table>
+  </macro>
+</macrolist>
+<style type="text/css">
+  body { font-family: Times New Roman, serif; font-size: 10pt; }
+  table { table-layout: fixed; }
+  td { padding: 1px 3px; }
+  .yel { background-color: #FFC000; }
+  th.hdr { background-color: #FFC000; font-weight: bold; border: 0.75px solid #000000; padding: 2px 3px; vertical-align: bottom; }
+  td.cell { border: 0.75px solid #000000; padding: 2px 3px; }
+</style>
+</head>
+<body size="Letter" padding="0.4in 0.5in 0.3in 0.5in" footer="fkfooter" footer-height="0.6in">
+
+<table style="width: 100%;"><tr>
+  <td style="width: 55%;">&nbsp;</td>
+  <td align="right"><#if subsidiary.logo?has_content><img src="${subsidiary.logo@url}" style="width: 150px; height: 85px;"/></#if></td>
+</tr></table>
+
+<p align="center" style="font-size: 18pt; font-weight: bold; margin: 4px 0 0 0;">PURCHASE ORDER</p>
+
+<table style="width: 100%;"><tr>
+  <td style="width: 10%;">&nbsp;</td>
+  <td style="width: 70%;">Feldkamp Mechanical<br/>10036 Springfield Pike<br/>Cincinnati, OH 45215<br/>Phone: (513) 870-0601<br/>Fax: (513) 870-0578</td>
+  <td align="right">Page: <pagenumber/></td>
+</tr></table>
+
+<table style="width: 100%; margin-top: 18px;"><tr>
+  <td class="yel" align="center" style="width: 3%; font-size: 7pt; line-height: 110%;">O<br/>R<br/>D<br/>E<br/>R<br/><br/>T<br/>O</td>
+  <td style="width: 47%; padding-left: 8px;">${record.billaddress}<#if record.entity.fax?has_content><br/>Fax: ${record.entity.fax}</#if></td>
+  <td class="yel" align="center" style="width: 3%; font-size: 7pt; line-height: 110%;">S<br/>H<br/>I<br/>P<br/><br/>T<br/>O</td>
+  <td style="width: 47%; padding-left: 8px;">${record.shipaddress}</td>
+</tr></table>
+
+<table style="width: 100%; margin-top: 16px;">
+  <tr>
+    <th class="hdr" style="width: 24%;" align="center">P.O. NUMBER &amp; DATE</th>
+    <th class="hdr" style="width: 12%;" align="center">BUYER</th>
+    <th class="hdr" style="width: 16%;" align="center">VENDOR</th>
+    <th class="hdr" style="width: 12%;" align="center">TERMS</th>
+    <th class="hdr" style="width: 36%;" align="center">SHIP VIA</th>
+  </tr>
+  <tr>
+    <td class="cell" align="center">${record.tranid}&nbsp;&nbsp;&nbsp;${record.trandate}</td>
+    <td class="cell">${record.custbody_bc_buyer}</td>
+    <td class="cell">${record.entity.entityid}</td>
+    <td class="cell">${record.terms}</td>
+    <td class="cell">${record.shipmethod}</td>
+  </tr>
+</table>
+<p style="margin: 2px 0 0 0;">Job: ${record.cseg_bc_project}</p>
+
+<#if record.item?has_content>
+<table style="width: 100%; margin-top: 2px;">
+  <thead>
+  <tr>
+    <th class="hdr" style="width: 16%;" align="center">ITEM NUMBER</th>
+    <th class="hdr" style="width: 26%;" align="center">DESCRIPTION</th>
+    <th class="hdr" style="width: 12%;" align="center">REQUIRED DATE</th>
+    <th class="hdr" style="width: 14%;" align="right">QUANTITY</th>
+    <th class="hdr" style="width: 14%;" align="center">UNIT PRICE</th>
+    <th class="hdr" style="width: 18%;" align="center">EXT. COST</th>
+  </tr>
+  </thead>
+  <#list record.item as item>
+  <tr>
+    <td class="cell">${item.item}</td>
+    <td class="cell">${item.description}</td>
+    <td class="cell" align="center">${item.expectedreceiptdate}</td>
+    <td class="cell" align="right">${item.quantity}<#if item.units?has_content> ${item.units}</#if></td>
+    <td class="cell" align="right">${item.rate?string("0.00")}</td>
+    <td class="cell" align="right">${item.amount?string("#,##0.00")}</td>
+  </tr>
+  </#list>
+</table>
+</#if>
+
+<table style="width: 100%; margin-top: 20px; page-break-inside: avoid;">
+  <tr><td style="width: 70%;">&nbsp;</td><td align="right" style="width: 15%;">Sales Tax</td><td align="right" style="width: 15%;"><#if record.taxtotal?has_content>${record.taxtotal?string("#,##0.00")}<#else>0.00</#if></td></tr>
+  <tr><td>&nbsp;</td><td align="right">Total</td><td align="right">${record.total?string("#,##0.00")}</td></tr>
+</table>
+
+<table style="width: 100%; margin-top: 14px;">
+  <tr><td style="width: 18%;">Hold for approval</td><td><#assign ha = record.custbody_fk_hold_for_approval?string><#if ha == "true" || ha == "T">Yes<#else>No</#if></td></tr>
+  <tr><td>Tax exempt</td><td><#assign te = record.custbody_fk_tax_exempt?string><#if te == "true" || te == "T">Yes<#else>No</#if></td></tr>
+  <tr><td colspan="2">Please give ____ hours' notice before delivery 513-870-0601</td></tr>
+</table>
+
+<p align="center" style="margin-top: 12px;"><span style="background-color: #FFFF00;">PLEASE LIST PO NUMBER AND JOB NAME ON INVOICING TO RECEIVE PROPER PAYMENT</span></p>
+
+</body>
+</pdf>
