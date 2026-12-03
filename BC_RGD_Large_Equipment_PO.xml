@@ -1,0 +1,286 @@
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<pdf>
+<head>
+<link name="verdana" type="font" subtype="opentype" src="${nsfont.verdana}" src-bold="${nsfont.verdana_bold}" bytes="2"></link>
+	<macrolist>
+		<macro id="nlheader">       
+          <!-- HEADER DETAILS -->
+          <!-- PO Number -->
+          <div style="position: relative;left: 410pt; top: 71pt;width: 150pt;page-break-inside: avoid;font-size: 9pt;">    
+            <table style="position: absolute;overflow: hidden;width: 150pt;">
+              <tr>           
+                <td align="left" width="150pt">${record.tranid}</td>
+              </tr>
+            </table>    
+          </div>
+
+           <!-- Vendor Address and Project Address -->
+          <div style="position: relative;top: 95pt;width: 300pt;page-break-inside: avoid;font-size: 9pt;">    
+            <table style="position: absolute; left: 50pt; overflow: hidden;width: 250pt;">
+              <tr>           
+                <td align="left" width="250pt">${record.billaddress}<#if record.custbody_bc_attention?has_content><br/><br/>ATTN: ${record.custbody_bc_attention}</#if></td>
+              </tr>
+            </table>  
+
+            <#assign projId = ''>
+            <#assign createdBy = ''>
+            <#assign projectAddress = ''>
+            <#if record.item?has_content>
+              <#list record.item as item>
+                <#if item.cseg_bc_project?has_content>
+                  <#assign projId = item.cseg_bc_project.internalid>
+                  <#assign projectName = item.cseg_bc_project>
+                </#if>
+              </#list>
+           </#if>                   
+                    
+          <#if projId != ''>
+            <#assign _suiteletURL = ("https://6962009.extforms.netsuite.com/app/site/hosting/scriptlet.nl?script=3022&deploy=1&compid=6962009&ns-at=AAEJ7tMQzJ_Jp02beofJ049FxjTkmrOtRTWdU4jcbdTCZUGkSPY&recid="+record.internalid+"&bcpid="+projId) />
+            <#include _suiteletURL />
+          </#if>  
+          
+          <table style="position: absolute; left: 370pt; overflow: hidden;width: 250pt;">
+            <tr>           
+              <td align="left" width="250pt">${projectAddress} </td>
+            </tr>
+          </table>
+        </div>  
+
+        <!-- Note -->
+        <div style="position: relative;top: 161pt;width: 530pt;page-break-inside: avoid;">    
+          <table style="position: absolute; left: 15pt; overflow: hidden;width: 530pt;">
+            <tr>           
+              <td align="left" width="530pt">
+                <p style="text-align: left; font-size: 8pt;">
+                  NOTIFY RALPH G. DEGLI OBIZZI AND SONS <b>48 HOURS</b> PRIOR TO DELIVERY MON-FRI 7AM-3:30 PM AT (302) 652-3593. (3) COPIES OF OPERATION AND MAINTENANCE MANUALS TO BE SUBMITTED PRIOR TO INITIAL PAYMENT
+                </p>
+              </td>
+            </tr>
+          </table>  
+        </div>
+
+         <!-- Date, Payment Terms, Ship Via and Job No -->
+          <div style="position: relative;top: 205pt;width: 300pt;page-break-inside: avoid;font-size: 9pt;">    
+            <table style="position: absolute; left: -20pt; overflow: hidden;width: 90pt;">
+              <tr>           
+                <td align="left" width="90pt">${record.trandate} </td>
+              </tr>
+            </table>  
+
+            <table style="position: absolute; left: 125pt; overflow: hidden;width: 100pt;">
+              <tr>           
+                <td align="left" width="100pt">${record.terms}</td>
+              </tr>
+            </table>
+
+            <table style="position: absolute; left: 273pt; overflow: hidden;width: 110pt;">
+              <tr>           
+                <td align="left" width="110pt">${record.custbody_bc_via}</td>
+              </tr>
+            </table>
+
+            <table style="position: absolute; left: 510pt; overflow: hidden;width: 100pt;">
+              <tr>           
+                <td align="left" width="100pt">${projectName?keep_before(" ")}</td>
+              </tr>
+            </table>
+          </div>
+		</macro>
+                     
+		<macro id="nlfooter">     
+
+              
+    <div style="position: relative;top: 0pt;width: 100%;page-break-inside: avoid;font-size: 9pt;">    
+      <table style="position: absolute; overflow: hidden;width: 100%;">
+       <tr>
+         <td colspan="2"></td>
+        <td colspan="6">TOTAL COST............................................................................................</td>
+        <td colspan="2">${record.total}</td>
+       </tr>                
+     </table>
+  </div>
+
+      <#if record.custbody_bc_display_notes == true>
+      <div style="position: relative;top: 35pt;width: 100%;page-break-inside: avoid;font-size: 9pt;"> 
+      <table style="width: 100%; position: absolute">
+      <tr>
+        <td colspan="10">
+        <p>
+          <b>NOTE: WARRANTIES AND SPARE PARTS MUST BE DELIVERED TO RALPH G. DEGLI OBIZZI &amp; SONS, LLC., 400 ROBINSON LANE, WILMINGTON, DE 19805 BEFORE OR AT TIME OF DELIVERY OF EQUIPMENT. NO PAYMENTS WILL BE MADE UNTIL SPARE PARTS &amp; WARRANTIES ARE RECEIVED.</b>
+        </p>  
+        </td>
+      </tr>
+      <tr line-heigh="10%">
+        <td colspan="10"></td>
+      </tr>
+      <tr>
+        <td colspan="10">
+        <p>
+          SUBMIT 1 PDF COPY OF SHOP DRAWINGS FOR APPROVAL.<br/>
+          RELEASE FOR FABRICATION AND DELIVERY SUBJECT TO APPROVAL OF ARCHITECT. SUBMIT 3 COPIES OF OPERATION AND MAINTENANCE MANUALS WHERE APPLICABLE. COPIES TO BE SUBMITTED IMMEDIATELY FOLLOWING THE RETURN OF APPROVED SHOP DRAWINGS. ALLWARRANTIES NOT EFFECTIVE UNTIL FINAL ACCEPTANCE BY OWNER. ALL DELIVERIES TO BE MADE IN AN OPEN TOP TRUCK AND DRIVEN BY INDEPENDENT DRIVERS.
+        </p>  
+        </td>
+      </tr>    
+    </table>
+      </div>
+        </#if>
+        
+		</macro>                     
+	</macrolist>
+  
+<style type="text/css">
+table {
+		<#if .locale == "zh_CN">
+		  font-family: stsong, sans-serif;
+        <#elseif .locale == "zh_TW">
+          font-family: msung, sans-serif;
+        <#elseif .locale == "ja_JP">
+          font-family: heiseimin, sans-serif;
+        <#elseif .locale == "ko_KR">
+          font-family: hygothic, sans-serif;
+        <#elseif .locale == "ru_RU">
+          font-family: verdana;
+        <#else>
+          font-family: sans-serif;
+        </#if>
+				font-size: 9pt;
+				margin-top: 10px;
+				table-layout: fixed;
+				width: 100%;                               
+			}
+			th {
+				font-weight: bold;
+				font-size: 10pt;
+				vertical-align: middle;
+				padding-right: 8px;
+				padding-left: 8px;
+				padding-bottom: 3px;
+				padding-top: 5px;
+                background-color: #00467F;
+				color: #ffffff;
+			}
+			td {
+				padding-right: 6px;
+				padding-left: 6px;
+				padding-bottom: 4px;
+				padding-top: 4px;
+			}
+			b {
+			   font-weight: bold;
+			   color: #333333;
+			}
+            body { 
+                background-color: #ffffff;
+            }
+            table.border_bottom tr{
+              border-bottom: 3px solid #black;
+            }
+            table.header{
+              <!--background-color: #eaeaea;-->
+                border-bottom: 4px solid #666666;
+            }
+			table.header td {
+				padding: 0px;
+				font-size: 10pt;
+			}
+            table.header-rgd{
+              border-bottom: 1px solid #666666;
+            }
+			table.header-rgd td {
+				padding: 0px;
+				font-size: 10pt;
+			}
+            table.footer{
+              width: 92%;
+              font-size: 5pt;
+              color: #ffffff;
+            }
+			table.footer td {
+				padding: 0px;
+				font-size: 8pt;
+			}
+			table.itemtable th {
+				padding-bottom: 5px;
+				padding-top: 5px;
+			}
+            table.itemtable td {
+				padding-bottom: 3px;
+				padding-top: 3px;
+			}
+            
+			table.body td {
+				padding-top: 2px;
+			}
+			table.total {
+				page-break-inside: avoid;
+			}
+            table.total td{
+				color: #2B547E;
+			}
+			tr.totalrow {
+				background-color: #ffffff;
+				line-height: 200%;
+                                color: #2B547E;
+			}			
+			td.addressheader {
+				font-size: 8pt;
+				padding-top: 8px;
+				padding-bottom: 2px;
+                text-transform: uppercase;                                
+			}
+			td.address {
+				padding-top: 0px;                                
+			}
+            td.item {
+				padding-top: 0px;
+                border: 0px solid #ffffff;
+            }	
+            td.primaryinfo{
+              padding: 2px;
+            }
+			span.title {
+				font-size: 14pt;
+			}
+			span.number {
+				font-size: 16pt;
+                color:#00467f;
+			}
+            span.total {
+              <!--color:#00467f;-->
+                font-size: 10pt;
+			}
+			hr {
+				width: 100%;
+				color: #d3d3d3;
+				background-color: #d3d3d3;
+				height: 1px;
+			}
+</style>
+</head>
+    <body header="nlheader" header-height="33%" footer="nlfooter" footer-height="28%">  
+
+      <div style="position: relative;left: 0pt; top: -10pt;width: 100%;page-break-inside: avoid;font-size: 9pt;">
+    <table  style="width: 100%;">
+      <tr>
+        <td colspan="4">${record.custbody_bc_furnish}</td>
+        <td colspan="6">&nbsp;</td>
+      </tr> 
+      <tr>
+        <td colspan="4" align="center">
+          <#if record.custbody_bc_quote_no?has_content>
+          <p style="text-align:center">
+            <i>REFERENCE QUOTE: ${record.custbody_bc_quote_no}</i>
+          </p>
+            </#if>
+        </td>
+        <td colspan="6"></td>
+      </tr> 
+      <tr>
+        <td colspan="10">${record.custbody_bc_rgd_notes}</td>
+      </tr>      
+    </table>
+      </div>
+          
+</body>
+</pdf>
