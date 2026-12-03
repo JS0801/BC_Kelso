@@ -205,5 +205,23 @@
 </#if>
 
 </#list>
+<#if !showSignatures>
+  <table style="margin-top: 16pt;">
+    <tr>
+      <td style="font-size: 8pt; line-height: 115%;">
+        1. TERMS - Pay when paid, Invoices received after the 20th of the month shall be considered in the following month.<br/>
+        2. Unless stated, FOB jobsite on shipping.<br/>
+        3. NTDW will not accept invoices 60 days after shipping.<br/>
+        4. Vendor is responsible for equipment and materials as enumerated per Plans, Specs, Addendums, ASI's etc. and includes but is not limited to quantities of items bid and /or listed herein required to complete the project.<br/>
+        5. Furnish electronic copy of submittals and IOM's. Payment shall not be processed until this data is received.<br/>
+        6. All items listed meet normal lead times unless noted.<br/>
+        7. PO binding unless notified within 10 days.<br/>
+        8. Materials and equipment shall meet building standards.<br/>
+        9. Freight carrier must notify this office (469-323-0454) 24 hours prior to delivery of material. failure to do so will result in a charge to the manufacturer.<br/>
+        10. Additions, deletions, and/or returned items will be invoiced and/or credited without restocking charges according to the above unit price structure.
+      </td>
+    </tr>
+  </table>
+</#if>
 </body>
 </pdf>
