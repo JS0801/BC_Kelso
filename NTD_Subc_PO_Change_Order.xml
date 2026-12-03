@@ -94,8 +94,7 @@
   <table style="margin-top: 8pt;">
     <tr>
       <td style="width: 55%;">
-        Project:&nbsp; ${(d.projectNumber!"")?html}
-        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${(d.projectName!"")?html}
+        Project:&nbsp; ${(d.projectName!"")?html}
       </td>
       <td style="width: 45%;">CHANGE ORDER NUMBER:&nbsp; ${(d.coNumber!"")?html}</td>
     </tr>
