@@ -129,15 +129,9 @@
   </table>
 
 <#if !showSignatures>
-  <table style="width: 250pt; margin-top: 8pt;" align="left">
+  <table style="margin-top: 8pt;">
     <tr>
-      <td class="b"
-          style="width: 75pt; border: 1pt solid #000000; background-color: #eeeeee; padding: 3pt;">
-        PO WRITER
-      </td>
-      <td style="width: 175pt; border: 1pt solid #000000; padding: 3pt;">
-        <#if (d.poWriter!"")?trim?has_content>${d.poWriter?trim?html}<#else>&nbsp;</#if>
-      </td>
+      <td><span class="b">PO WRITER:</span> ${(d.poWriter!"")?trim?html}</td>
     </tr>
   </table>
 </#if>
