@@ -221,11 +221,11 @@
     <macro id="nlheader">
       <table class="hdr" style="width: 100%;">
         <tr>
-          <td width="32%" rowspan="2" vertical-align="middle">
+          <td width="32%" rowspan="2" height="110px" vertical-align="top">
             <#if subsidiary.logo?length != 0>
-              <img src="${subsidiary.pagelogo@url}" style="width: 160px; height: 110px;" />
+              <img src="${subsidiary.pagelogo@url}" style="width: 140px; height: 96px;" />
             <#elseif companyInformation.logoUrl?length != 0>
-              <img src="${companyInformation.logoUrl}" style="width: 160px; height: 110px;" />
+              <img src="${companyInformation.logoUrl}" style="width: 140px; height: 96px;" />
             </#if>
           </td>
           <td width="36%" align="center" vertical-align="top">
@@ -253,7 +253,7 @@
         </tr>
       </table>
 
-      <table style="width: 100%; margin-top: 10px;">
+      <table style="width: 100%; margin-top: 14px;">
         <tr>
           <td width="37%" style="padding: 0px;">
             <table class="addrbox" style="width: 100%;">
@@ -261,7 +261,9 @@
               <tr><td colspan="3" class="boxline">${record.entity}</td></tr>
               <#if record.billaddr1?has_content>
                 <tr><td colspan="3" class="boxline">${record.billaddr1}</td></tr>
-                <tr><td colspan="3" class="boxline">&nbsp;</td></tr>
+                <#if (record.billaddr2!"")?trim?has_content>
+                  <tr><td colspan="3" class="boxline">${record.billaddr2}</td></tr>
+                </#if>
                 <tr>
                   <td class="boxline" width="50%">${record.billcity}</td>
                   <td class="boxline" width="15%">${record.billstate}</td>
