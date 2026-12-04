@@ -895,6 +895,8 @@ const billingQualificationFilter = openChangeProjectFilter
         return search.create({
             type: RECORDS.PROJECT,
             filters: [
+                ['internalid', 'anyof', '67126'],
+                'AND',
                 ['custrecord_bc_proj_subsidiary', 'anyof', SUBSIDIARIES.BLUECOLLAR],
                 'AND',
                 ['isinactive', 'is', 'F'],
