@@ -265,7 +265,7 @@
                   <tr><td colspan="3" class="boxline">${record.billaddr2}</td></tr>
                 </#if>
                 <tr>
-                  <td class="boxline">${record.billcity} ${record.billstate} ${record.billzip}</td>
+                  <td colspan="3" class="boxline">${record.billcity} ${record.billstate} ${record.billzip}</td>
                 </tr>
               <#else>
                 <tr><td colspan="3" class="boxline">${record.billaddress}</td></tr>
