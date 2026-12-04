@@ -9,7 +9,7 @@ define(['N/log', 'N/search'], function (log, search) {
             var rec = context.newRecord;
             var subsidiary = rec.getValue({fieldId: 'subsidiary'});
 
-            if (subsidiary != 13) return; //mullins
+            if (subsidiary != 13 && subsidiary != 40) return; //mullins
 
             var projValue = rec.getValue({fieldId: 'custbody_bc_proj_copy'}) || null;
 
