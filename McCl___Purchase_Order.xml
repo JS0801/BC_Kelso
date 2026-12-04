@@ -178,16 +178,7 @@
     <#assign taxAmt = toNum(record.taxtotal)>
   </#if>
 
-  <#-- SHIP TO: the Ship-To Suitelet loads this PO by internal id, reads the FIRST item line's
-       cseg_bc_project, finds the first customrecord_bc_project_address (lowest internal id)
-       and returns custrecord_bc_address_address. -->
-  <#-- Suitelet EXTERNAL URL, ending at &ns-at=...  (the template appends &poid=<id>) -->
-  <#assign ntdShipToSuiteletUrl = "https://6962009-sb2.extforms.netsuite.com/app/site/hosting/scriptlet.nl?script=5274&deploy=1&compid=6962009_SB2&ns-at=AAEJ7tMQ3SJiAZNNYcb9lb0ht0t5WlXTfWLXAtPi-iX9EYsNeJ4">
-  <#-- PO internal id as plain digits (no locale commas) -->
-  <#assign ntdPoId = ''>
-  <#if record.id?has_content>
-    <#assign ntdPoId = (record.id?is_number)?then(record.id?c, record.id?string)?replace("[^0-9]", "", "r")>
-  </#if>
+  <#-- NTD SHIP TO is sourced directly from custbody_bc_bcproj_address. -->
 
   <#-- PO Writer signature: URL is written directly in the <img> tag in the body (search "PO WRITER").
        File 604696 must be "Available Without Login" in the File Cabinet. -->
@@ -265,7 +256,9 @@
                   <tr><td colspan="3" class="boxline">${record.billaddr2}</td></tr>
                 </#if>
                 <tr>
-                  <td colspan="3" class="boxline">${record.billcity} ${record.billstate} ${record.billzip}</td>
+                  <td class="boxline" width="50%">${record.billcity}</td>
+                  <td class="boxline" width="15%">${record.billstate}</td>
+                  <td class="boxline" width="35%">${record.billzip}</td>
                 </tr>
               <#else>
                 <tr><td colspan="3" class="boxline">${record.billaddress}</td></tr>
@@ -280,18 +273,7 @@
               <tr><td class="boxhead" colspan="3">SHIP TO</td></tr>
               <tr>
                 <td colspan="3" class="boxline">
-                  <#-- 1) Project address from the Suitelet (returns an empty FreeMarker comment when none)
-                       2) else the PO ship-to address
-                       3) else blank - never prints "null" -->
-                  <#assign ntdShipToHtml = "">
-                  <#if ntdPoId?has_content>
-                    <#assign ntdShipToHtml><#include ntdShipToSuiteletUrl + "&poid=" + ntdPoId /></#assign>
-                    <#assign ntdShipToHtml = ntdShipToHtml?trim>
-                  </#if>
-                  <#if !ntdShipToHtml?has_content || ntdShipToHtml?lower_case == "null">
-                    <#assign ntdShipToHtml = (record.shipaddress!"")?string?trim>
-                  </#if>
-                  <#if ntdShipToHtml?has_content && ntdShipToHtml?lower_case != "null">${ntdShipToHtml}<#else>&nbsp;</#if>
+                  ${(record.custbody_bc_bcproj_address)!""}
                 </td>
               </tr>
               <tr><td colspan="3" class="boxline">&nbsp;</td></tr>
