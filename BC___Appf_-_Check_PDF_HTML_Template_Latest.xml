@@ -47,6 +47,44 @@
             padding: 3pt 0;
             }
 
+            .mcclintockelectric,
+            .mcclintockelectric td,
+            .mcclintockelectric p,
+            .mcclintockelectric span {
+                font-family: Courier, Courier-New, sans-serif;
+                font-size: 9pt;
+            }
+            
+            .mcclintockelectric th {
+                font-family: Courier, Courier-New, sans-serif;
+                font-size: 9pt;
+                border-top: 1px solid #000000;
+                border-bottom: 1px solid #000000;
+            }
+
+            .mcclintockelectricremittance,
+            .mcclintockelectricremittance td,
+            .mcclintockelectricremittance p,
+            .mcclintockelectricremittance span {
+                font-family: Courier, Courier-New, sans-serif;
+                font-size: 7pt;
+            }
+            
+            .mcclintockelectricremittance th {
+                font-family: Courier, Courier-New, sans-serif;
+                font-size: 7pt;
+                border-top: 1px solid #000000;
+                border-bottom: 1px solid #000000;
+            }
+
+            .mcclintockelectrictotal{
+                font-family: Courier, Courier-New, sans-serif;
+                font-size: 7pt;
+                border-top-style: double;
+                border-top-color: #000000;
+                border-top-width: 1px;
+            }
+
             .rjmartin,
             .rjmartin td,            
             .rjmartin p,
@@ -387,7 +425,7 @@
         </table>
 
         <!-- NUMERIC AMOUNT -->
-        <table style="position: absolute; left: 475pt; top: 80pt; width: 96pt; height: 18pt;">
+        <table style="position: absolute; left: 480pt; top: 80pt; width: 96pt; height: 18pt;">
             <tr>
                 <td align="left">**${ntdAmount?string['#,###,##0.00']}</td>
             </tr>
@@ -761,6 +799,267 @@
 
     </div>
 <!-- END SUBSIDIARY RJ MARTIN (58) -->
+
+<!-- START SUBSIDIARY MCCLINTOCK ELECTRIC (54) -->
+<#elseif check.subsidiary.id == "54">
+    <#assign checkTotalGross  = 0>
+    <#assign checkTotalAmount  = 0>
+    <#assign checkTotalDiscount = 0>
+    <#assign lineCountThreshold = 15>
+
+    <#list check.apply as apply>
+        <#assign checkTotalGross  = checkTotalAmount  + nsformat_number(apply.total)>
+        <#assign checkTotalAmount  = checkTotalAmount  + nsformat_number(apply.amount)>
+        <#assign checkTotalDiscount = checkTotalDiscount + nsformat_number(apply.disc)>
+    </#list>
+
+    <#list check.credit as credit>
+        <#assign checkTotalAmount  = checkTotalAmount  + nsformat_number(credit.amount)>
+        <#assign checkTotalDiscount = checkTotalDiscount + nsformat_number(credit.discamt)>
+    </#list>
+
+    <div style="height: 240pt; width: 612pt; page-break-inside: avoid; font-size: 8pt;">        
+        <table class="mcclintockelectric" style="position: absolute; overflow: hidden; left: 520pt; top: 8pt; height: 7pt; width: 85pt;">
+            <tr>
+                <td style="font-weight: bold;">${check.checknumber}</td>
+            </tr>
+        </table>
+        
+        <table class="mcclintockelectric" style="position: absolute; overflow: hidden; left: 420pt; top: 65pt; height: 18pt; width: 575pt;">        
+            <tr>
+                <td style="font-weight: bold;">${check.trandate}</td>
+            </tr>
+        </table>
+
+        <table class="mcclintockelectric" style="position: absolute; overflow: hidden; left: 485pt; top: 65pt; height: 18pt; width: 111pt;">
+            <tr>
+                <td style="font-weight: bold;">
+                    <#if (check.usertotal?length > 0)>
+                        ${nsformat_currency(check.usertotal)?left_pad(15, "*")}
+                    <#else>
+                        ${nsformat_currency(check.total)?left_pad(15, "*")}
+                    </#if>
+                </td>
+            </tr>
+        </table>
+        
+        <!--<table class="mcclintockelectric" style="position: absolute;overflow: hidden;left: 60pt;top: 78pt;height: 18pt;width: 393pt;">
+            <tr>
+                <td>
+                    <#if (check.entity.companyname?has_content)>
+                    ${check.entity.companyname}
+                    <#else>
+                    ${check.entity}
+                </#if>
+                </td>
+            </tr>
+        </table>-->        
+        
+        <table class="mcclintockelectric" style="position: absolute; overflow: hidden; left: 75pt; top: 95pt; height: 18pt; width:575pt;">        
+            <tr>
+                <td style="font-weight: bold;">
+                    ${check.totalwords?right_pad(55, "*")}
+                </td>
+            </tr>
+        </table>
+        
+        <table class="mcclintockelectric" style="position: absolute; overflow: hidden; left: 90pt; top: 120pt; height: 80pt; width: 575pt;">
+            <tr>
+                <td style="font-weight: bold;">
+                    <#if (check.entity.address?has_content)>
+                        ${check.entity.address}
+                    <#else>
+                        ${check.entity}
+                    </#if>
+                </td>
+            </tr>
+        </table>
+    </div>
+    
+    <div style="height: 260pt; width: 612pt; page-break-before: avoid; font-size: 8pt; margin-top: 30pt;">
+        <#assign ctr1 = 1>
+
+        <#if check.apply?has_content>
+            <table class="mcclintockelectricremittance" style="width: 100%; margin: 15pt 10pt 0pt 10pt;">
+                <tr>
+                    <td width="10%">Vendor</td>
+                    <td width="45%">${check.entity}</td>
+                    <td width="20%">Check ${check.checknumber}</td>
+                    <td width="25%">${check.trandate}</td>
+                </tr>
+            </table>
+            
+            <table class="mcclintockelectricremittance" style="width: 100%; margin: 20pt 10pt 0pt 10pt;">
+                <!-- start apply sublist -->
+                <#list check.apply as apply>
+                    <#if ctr1 lt lineCountThreshold>
+                        <#if apply_index == 0>
+                            <thead>
+                                <tr>
+                                    <th align="left" style="width: 10%">Trx No</th>
+                                    <th align="left" style="width: 15%">Invoice No</th>
+                                    <th align="left" style="width: 10%">Inv Date</th>
+                                    <th align="left" style="width: 20%">Job/Description</th>
+                                    <th align="right" style="width: 14%">Gross</th>                                    
+                                    <th align="right" style="width: 2%"></th>
+                                    <th align="right" style="width: 13%">Discount</th>                                    
+                                    <th align="right" style="width: 2%"></th>
+                                    <th align="right" style="width: 14%">Check Amount</th>
+                                </tr>
+                            </thead>
+                        </#if>
+
+                        <#assign _suiteletURL=("https://6962009-sb2.extforms.netsuite.com/app/site/hosting/scriptlet.nl?script=5270&deploy=1&compid=6962009_SB2&ns-at=AAEJ7tMQZjL3QEQgcOvQ1p6hVTAnPoZxxhPMPVhdweuJyJLtQGY&bill="+apply.internalid)/>
+                        <#include _suiteletURL />
+
+                        <tr>
+                            <td align="left">${check.transactionnumber}</td>
+                            <td align="left">${apply.refnum}</td>
+                            <td align="left">${billDate}</td>
+                            <td align="left">${billProject}</td>
+                            <td align="right">${apply.total}</td>
+                            <td align="right"></td>
+                            <td align="right">${apply.disc}</td>
+                            <td align="right"></td>
+                            <td align="right">${apply.amount}</td>
+                        </tr>
+                    </#if>
+                    <#assign ctr1 = ctr1 + 1>
+                </#list>
+                <!-- end apply -->
+
+                <!-- start credit sublist -->
+                <#list check.credit as credit>
+                    <#if ctr1 lt lineCountThreshold>
+                        <tr>
+                            <td align="left">${check.transactionnumber}</td>
+                            <td align="left">${credit.refnum}</td>
+                            <td align="left">${credit.creditdate}</td>
+                            <td align="left">${credit.description}</td>
+                            <td align="right">(${credit.amount})</td>
+                            <td align="right"></td>
+                            <td align="right">${credit.discamt}</td>
+                            <td align="right"></td>
+                            <td align="right">(${credit.amount})</td>
+                        </tr>
+                    </#if>
+                    <#assign ctr1 = ctr1 + 1>
+                </#list>
+                <!-- end credit -->
+
+                <!-- Add Check Total line -->
+                <tr>
+                    <td colspan="4"></td>
+                    <td align="right" class="mcclintockelectrictotal"></td>
+                    <td></td>
+                    <td align="right" class="mcclintockelectrictotal"></td>
+                    <td></td>
+                    <td align="right" class="mcclintockelectrictotal"></td>
+                </tr>
+                <tr>
+                    <td colspan="4"></td>
+                    <td align="right" class="mcclintockelectrictotal">${checkTotalGross?string.currency}</td>
+                    <td></td>
+                    <td align="right" class="mcclintockelectrictotal">${checkTotalDiscount?string.currency}</td>
+                    <td></td>
+                    <td align="right" class="mcclintockelectrictotal">${checkTotalAmount?string.currency}</td>
+                </tr>
+            </table>
+        </#if>
+    </div>    
+
+    <div style="height: 260pt; width: 612pt; page-break-before: avoid; font-size: 8pt; margin-top: 20pt;">
+        <#assign ctr1 = 1>
+
+        <#if check.apply?has_content>
+            <table class="mcclintockelectricremittance" style="width: 100%; margin: 15pt 10pt 0pt 10pt;">
+                <tr>
+                    <td width="10%">Vendor</td>
+                    <td width="45%">${check.entity}</td>
+                    <td width="20%">Check ${check.checknumber}</td>
+                    <td width="25%">${check.trandate}</td>
+                </tr>
+            </table>
+            
+            <table class="mcclintockelectricremittance" style="width: 100%; margin: 20pt 10pt 0pt 10pt;">
+                <!-- start apply sublist -->
+                <#list check.apply as apply>
+                    <#if ctr1 lt lineCountThreshold>
+                        <#if apply_index == 0>
+                            <thead>
+                                <tr>
+                                    <th align="left" style="width: 10%">Trx No</th>
+                                    <th align="left" style="width: 15%">Invoice No</th>
+                                    <th align="left" style="width: 10%">Inv Date</th>
+                                    <th align="left" style="width: 20%">Job/Description</th>
+                                    <th align="right" style="width: 14%">Gross</th>                                    
+                                    <th align="right" style="width: 2%"></th>
+                                    <th align="right" style="width: 13%">Discount</th>                                    
+                                    <th align="right" style="width: 2%"></th>
+                                    <th align="right" style="width: 14%">Check Amount</th>
+                                </tr>
+                            </thead>
+                        </#if>
+
+                        <#assign _suiteletURL=("https://6962009-sb2.extforms.netsuite.com/app/site/hosting/scriptlet.nl?script=5270&deploy=1&compid=6962009_SB2&ns-at=AAEJ7tMQZjL3QEQgcOvQ1p6hVTAnPoZxxhPMPVhdweuJyJLtQGY&bill="+apply.internalid)/>
+                        <#include _suiteletURL />
+
+                        <tr>
+                            <td align="left">${check.transactionnumber}</td>
+                            <td align="left">${apply.refnum}</td>
+                            <td align="left">${billDate}</td>
+                            <td align="left">${billProject}</td>
+                            <td align="right">${apply.total}</td>
+                            <td align="right"></td>
+                            <td align="right">${apply.disc}</td>
+                            <td align="right"></td>
+                            <td align="right">${apply.amount}</td>
+                        </tr>
+                    </#if>
+                    <#assign ctr1 = ctr1 + 1>
+                </#list>
+                <!-- end apply -->
+
+                <!-- start credit sublist -->
+                <#list check.credit as credit>
+                    <#if ctr1 lt lineCountThreshold>
+                        <tr>
+                            <td align="left">${check.transactionnumber}</td>
+                            <td align="left">${credit.refnum}</td>
+                            <td align="left">${credit.creditdate}</td>
+                            <td align="left">${credit.description}</td>
+                            <td align="right">(${credit.amount})</td>
+                            <td align="right"></td>
+                            <td align="right">${credit.discamt}</td>
+                            <td align="right"></td>
+                            <td align="right">(${credit.amount})</td>
+                        </tr>
+                    </#if>
+                    <#assign ctr1 = ctr1 + 1>
+                </#list>
+                <!-- end credit -->
+
+                <!-- Add Check Total line -->
+                <tr>
+                    <td colspan="4"></td>
+                    <td align="right" class="mcclintockelectrictotal"></td>
+                    <td></td>
+                    <td align="right" class="mcclintockelectrictotal"></td>
+                    <td></td>
+                    <td align="right" class="mcclintockelectrictotal"></td>
+                </tr>
+                <tr>
+                    <td colspan="4"></td>
+                    <td align="right" class="mcclintockelectrictotal">${checkTotalGross?string.currency}</td>
+                    <td></td>
+                    <td align="right" class="mcclintockelectrictotal">${checkTotalDiscount?string.currency}</td>
+                    <td></td>
+                    <td align="right" class="mcclintockelectrictotal">${checkTotalAmount?string.currency}</td>
+                </tr>
+            </table>
+        </#if>
+    </div>
+<!-- END SUBSIDIARY  MCCLINTOCK ELECTRIC (54) -->
 
 
 
