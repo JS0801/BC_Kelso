@@ -443,7 +443,7 @@
         </table>
 
         <!-- NUMERIC AMOUNT -->
-        <table style="position: absolute; left: 480pt; top: 80pt; width: 96pt; height: 18pt;">
+        <table style="position: absolute; left: 487pt; top: 77pt; width: 96pt; height: 18pt;">
             <tr>
                 <td align="left">**${ntdAmount?string['#,###,##0.00']}</td>
             </tr>
@@ -495,7 +495,7 @@
                     <th style="width: 65pt;">Date</th>
                     <th style="width: 60pt;">Type</th>
                     <th style="width: 110pt;">Reference</th>
-                    <th style="width: 180pt;">Description</th>
+                    <th style="width: 180pt;">Description / Memo</th>
                     <th align="right" style="width: 65pt;">Discount</th>
                     <th align="right" style="width: 90pt;">Amount</th>
                 </tr>
