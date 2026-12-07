@@ -263,7 +263,11 @@
               <#else>
                 <tr><td colspan="3" class="boxline">${record.billaddress}</td></tr>
               </#if>
-              <tr><td colspan="3" class="boxline"><span style="font-size: 7pt;">PHONE</span>&nbsp;&nbsp;${record.entity.phone?replace("^([0-9]{3})([0-9]{3})([0-9]{4})$", "($1) $2-$3", "r")}</td></tr>
+              <tr>
+  <td colspan="3" class="boxline">
+    <span style="font-size: 7pt;">PHONE</span>&nbsp;&nbsp;${(record.entity.phone!"")?replace("[^0-9]", "", "r")?replace("^([0-9]{3})([0-9]{3})([0-9]{4})$", "($1) $2-$3", "r")}
+  </td>
+</tr>
             </table>
           </td>
           <td width="26%">&nbsp;</td>
