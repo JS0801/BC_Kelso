@@ -10,7 +10,7 @@ define(['N/record', 'N/render', 'N/search', 'N/file', 'N/xml'], (record, render,
   const NTD = {
     SUBSIDIARY: 40,
     // XML templates are loaded from File Cabinet: SuiteScripts > NTD XML FILES
-    TEMPLATE_FOLDER: '187503',
+    TEMPLATE_FOLDER: '377862',
     TPL_MAIN: 'ntd_wo_1_workorder_a1_a2.xml',   // Work Order, A-1, A-2
     TPL_A3: 'ntd_wo_2_exhibit_a3.xml',          // List of Contract Documents
     TPL_A4: 'ntd_wo_3_exhibit_a4.xml',          // Special Conditions, Inclusions and Exclusions
