@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<#--
+  ============================================================================
+  NTD MECHANICAL - MSA EXHIBIT "A" PROJECT WORK ORDER (Subcontract PO)
+  FILE 2 of 4 : Exhibit A-3 List of Contract Documents
+  Suggested template script ID: CUSTTMPL_NTD_WO_EXHIBIT_A3
+  Record type: Purchase Order
+  No record fields used. Contract document files can be merged in directly after this PDF.
+  ============================================================================
+-->
+
+<pdf>
+<head>
+  <macrolist>
+    <macro id="nlheader">
+      <table style="width:100%;"><tr><td style="padding:0;">
+          <@filecabinet nstype="image" src="${ntd.logoUrl?html}" style="width:100px; height:79px;" />
+      </td></tr></table>
+    </macro>
+  </macrolist>
+  <style type="text/css">
+    * { font-family: sans-serif; }
+    body { font-size: 8.5pt; line-height: 125%; }
+    table { border-collapse: collapse; width: 100%; }
+    td { padding: 1px 2px; vertical-align: top; }
+    p { margin: 0 0 6px 0; text-align: justify; }
+    .c { text-align: center; }
+    .b { font-weight: bold; }
+    .newpage { page-break-before: always; }
+    .lines td { border-bottom: 0.5pt solid #999; padding: 3px 4px; font-size: 8pt; }
+    .lines th { border-bottom: 0.75pt solid #000; padding: 3px 4px; font-size: 8pt; font-weight: bold; background-color: #eeeeee; }
+    .chk { border: 0.75pt solid #000; width: 8px; height: 8px; }
+  </style>
+</head>
+<body header="nlheader" header-height="85px" size="Letter" padding="0.5in 1in 1in 1in">
+
+<!-- ============================ EXHIBIT A-3 ============================ -->
+<table style="width: 100%">
+<tr><td style="font-weight:bold; padding-top:8px;" align="center">EXHIBIT &#8220;A-3&#8221;</td></tr>
+<tr><td align="center">LIST OF CONTRACT DOCUMENTS</td></tr>
+<tr><td>
+  <p>&nbsp;</p>
+</td></tr>
+</table>
+</body>
+</pdf>
