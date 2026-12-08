@@ -275,11 +275,11 @@
               <tr>
                 <td colspan="3" class="boxline">
                   <#if record.shipto?trim?has_content>
-                      ${record.shipaddress}
+                      1${record.shipaddress}
                   <#elseif location.id = '188' || location.id = '187'>
-                    ${record.location.mainaddress_text}
+                    2${record.location.mainaddress_text}
                    <#elseif location.id = '189'> 
-                    ${(record.custbody_bc_project_address.custrecord_bc_address_address)!""}
+                    3${(record.custbody_bc_project_address.custrecord_bc_address_address)!""}
                      <#else>
                        North Texas Ductworks, LLC<br>
                        2477 Merritt Dr<br>
