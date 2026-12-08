@@ -277,7 +277,7 @@
                   <#if record.shipto?trim?has_content>
                       1${record.shipaddress}
                   <#elseif record.location.id = '188' || record.location.id = '187'>
-                    2${record.location.mainaddress_text}
+                    2${record.location.addr1}
                    <#elseif record.location.id = '189'> 
                     3${(record.custbody_bc_project_address.custrecord_bc_address_address)!""}
                      <#else>
