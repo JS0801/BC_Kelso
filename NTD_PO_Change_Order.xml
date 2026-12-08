@@ -1,0 +1,246 @@
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report//2.1//EN" "report-2.1.dtd">
+<#--
+  NTD Mechanical - Vendor (Subcontract PO) Change Order, printed from a Purchase Order.
+  Same layout as NTD_Subc_PO_Change_Order.xml, one page per Subcontract Change Request
+  linked to the PO.
+
+  DATA SOURCE (Suitelet -> renderer.addCustomDataSource, alias "importData", format OBJECT)
+    pages[]         one object per linked SCR, same fields as NTD_Subc_PO_Change_Order.xml importData
+    showSignatures  "T" -> subcontract PO: "Subcontract CO" / "Subcontract Change Order",
+                           disclaimer + signature block
+                    "F" -> regular PO: "Purchase Order CO" / "VENDOR CHANGE ORDER",
+                           no disclaimer, no signature block (custbodyntd_regular_po = T)
+-->
+<#assign logoUrl = "https://6962009-sb2.app.netsuite.com/core/media/media.nl?id=604574&amp;c=6962009_SB2&amp;h=DDkKiZ53eOxFt_PfdQbc8rBBU-vyU8msiyhY9n4oPZNkBdKK&amp;fcts=20261001071304&amp;whence=">
+<#assign showSignatures = ((importData.showSignatures!"T")?string == "T")>
+<#assign nf = ",##0.00">
+<#-- US phone as (469) 323-0454; drops a leading country code 1. Anything else prints as-is. -->
+<#function fmtPhone raw>
+  <#local digits = raw?replace("[^0-9]", "", "r")>
+  <#if digits?length == 11 && digits?starts_with("1")><#local digits = digits?substring(1)></#if>
+  <#if digits?length == 10>
+    <#return "(" + digits?substring(0, 3) + ") " + digits?substring(3, 6) + "-" + digits?substring(6)>
+  </#if>
+  <#return raw>
+</#function>
+
+<pdf>
+<head>
+  <style type="text/css">
+    * { font-family: Helvetica, Arial, sans-serif; font-size: 10pt; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 1.5pt 2pt; vertical-align: top; }
+    .b { font-weight: bold; }
+    .r { text-align: right; }
+    .title { font-size: 11pt; font-weight: bold; text-align: center; }
+    .lbl { width: 60pt; }
+    .leader { border-bottom: 0.75pt dashed #777777; }
+    .doctype { font-size: 16pt; font-weight: bold; text-align: right; }
+  </style>
+</head>
+<body padding="0.45in 0.55in 0.5in 0.55in" size="Letter">
+<#list importData.pages as d>
+<#if d?index gt 0><pbr/></#if>
+
+  <#-- ===== Totals ===== -->
+  <#assign thisCO = 0>
+  <#if d.lines?has_content>
+    <#list d.lines as ln><#assign thisCO = thisCO + (ln.amount!0)?number></#list>
+  </#if>
+  <#assign poOriginal = (d.poOriginalAmount!0)?number>
+  <#assign poCurrent  = (d.poCurrentAmount!0)?number>
+  <#-- Once approved, PO Amount already includes this CO, so back it out for "previous" -->
+  <#if (d.coStatus!"")?lower_case == "approved">
+    <#assign prevChanges = poCurrent - poOriginal - thisCO>
+  <#else>
+    <#assign prevChanges = poCurrent - poOriginal>
+  </#if>
+  <#assign newPoSum = poOriginal + prevChanges + thisCO>
+
+  <!-- ===== Header ===== -->
+  <table>
+    <tr>
+      <td style="width: 140pt;"><img src="${logoUrl}" style="width: 135pt; height: 117pt;" /></td>
+      <td style="width: 150pt; padding-top: 22pt; line-height: 120%;">
+                <span class="b">NTD Mechanical</span><br/><#if (d.subAddr1!"")?trim?has_content>${(d.subAddr1!"")?trim?html}<br/></#if><#if (d.subAddr2!"")?trim?has_content>${(d.subAddr2!"")?trim?html}<br/></#if>${(d.subCity!"")?trim?html}, ${(d.subState!"")?trim?html} ${(d.subZip!"")?trim?html}<br/>${fmtPhone(d.subPhone!"")?html}
+      </td>
+      <td align="right" style="padding-top: 22pt;">
+        <p class="doctype" style="font-size: 16pt; font-weight: bold;"><#if showSignatures>Subcontract CO<#else>Purchase Order CO</#if></p>
+      </td>
+    </tr>
+  </table>
+
+<table style="width: 100%;">
+<tr>
+ <td align="center">
+  <p class="title" style="margin-top: 14pt; margin-bottom: 14pt;"><#if showSignatures>Subcontract Change Order<#else>VENDOR CHANGE ORDER</#if></p>
+</td>
+</tr>
+</table>
+  <table style="border-top: 1.25pt solid #000000;"><tr><td></td></tr></table>
+
+  <!-- ===== CO info ===== -->
+  <table style="margin-top: 8pt;">
+    <tr>
+      <td style="width: 55%;">
+        Project:&nbsp; ${(d.projectName!"")?html}
+      </td>
+      <td style="width: 45%;">CHANGE ORDER NUMBER:&nbsp; ${(d.coNumber!"")?html}</td>
+    </tr>
+    <tr>
+      <td>Date: ${(d.coDate!"")?html}</td>
+      <td>Title: ${(d.coName!"")?html}</td>
+    </tr>
+  </table>
+
+  <table style="width: 60%;">
+    <tr>
+      <td style="width: 20pt;">To:</td>
+      <td style="line-height: 115%;">
+                <#if (d.vendorName!"")?trim?has_content>${(d.vendorName!"")?trim?html}<br/></#if><#if (d.vendorAddr1!"")?trim?has_content>${(d.vendorAddr1!"")?trim?html}<br/></#if><#if (d.vendorAddr2!"")?trim?has_content>${(d.vendorAddr2!"")?trim?html}<br/></#if>${(d.vendorCity!"")?trim?html}, ${(d.vendorState!"")?trim?html} ${(d.vendorZip!"")?trim?html}
+      </td>
+    </tr>
+  </table>
+
+<#if !showSignatures>
+  <table style="margin-top: 8pt;">
+    <tr>
+      <td class="b">SHIP TO:</td>
+    </tr>
+    <tr>
+      <td>${(d.shipToAddress!"")?html?replace("\n", "<br/>")}</td>
+    </tr>
+  </table>
+</#if>
+
+  <table style="margin-top: 4pt;">
+    <tr><td>Contract No:&nbsp; ${(d.contractNo!"")?html}</td></tr>
+    <tr><td style="padding-top: 4pt;">The agreement is changed as follows:</td></tr>
+  </table>
+
+  <!-- ===== Lines ===== -->
+  <table style="margin-top: 8pt;">
+    <thead>
+      <tr>
+        <td class="b" style="width: 18%; border-bottom: 1pt solid #000000;">Quantity</td>
+        <td class="b" style="width: 62%; border-bottom: 1pt solid #000000;">Description</td>
+        <td class="b r" style="width: 20%; border-bottom: 1pt solid #000000;" align="right">Price</td>
+      </tr>
+    </thead>
+    <#if d.lines?has_content>
+      <#list d.lines as ln>
+      <tr>
+        <td>${((ln.quantity!0)?number)?string(nf)}</td>
+        <td>${(ln.description!"")?html?replace("\n", "<br/>")}</td>
+        <td align="right">${((ln.amount!0)?number)?string(nf)}</td>
+      </tr>
+      </#list>
+    </#if>
+  </table>
+
+<#if !showSignatures>
+  <table style="margin-top: 8pt;">
+    <tr>
+      <td><span class="b">PO WRITER:</span> ${(d.poWriter!"")?trim?html}</td>
+    </tr>
+  </table>
+</#if>
+
+<#if showSignatures>
+  <!-- ===== Disclaimer ===== -->
+  <table style="margin-top: 4pt; border-top: 1pt solid #e00000; border-bottom: 1pt solid #e00000;">
+    <tr>
+      <td class="b" style="padding: 3pt 0;">Not valid until signed by both Subcontractor and Contractor. Signature of the Subcontractor indicates the Subcontractor agreement herewith, including any adjustments in the Subcontractor Sum or Time.</td>
+    </tr>
+  </table>
+<#else>
+  <table style="margin-top: 4pt; border-top: 1pt solid #e00000;"><tr><td></td></tr></table>
+</#if>
+
+  <!-- ===== Totals ===== -->
+  <table style="margin-top: 6pt;">
+    <tr>
+      <td class="b" style="width: 52%;"><#if showSignatures>Original Subcontract Sum:<#else>The Original Agreement Sum was:</#if></td>
+      <td class="leader" style="width: 25%;"></td>
+      <td align="right" style="width: 23%;">${poOriginal?string(nf)}</td>
+    </tr>
+    <tr>
+      <td class="b" style="padding-top: 6pt;">Net change by previously authorized Change Orders:</td>
+      <td class="leader"></td>
+      <td align="right" style="padding-top: 6pt;">${prevChanges?string(nf)}</td>
+    </tr>
+    <tr>
+      <td class="b" style="padding-top: 6pt;">This Change Order in the amount of:</td>
+      <td class="leader"></td>
+      <td align="right" style="padding-top: 6pt;">${thisCO?string(nf)}</td>
+    </tr>
+    <tr>
+      <td class="b" style="padding-top: 6pt;">The new Sum including this Change Order will be:</td>
+      <td class="leader"></td>
+      <td align="right" style="padding-top: 6pt;">${newPoSum?string(nf)}</td>
+    </tr>
+ <#if showSignatures>
+    <tr>
+      <td class="b" colspan="3" style="padding-top: 6pt;">
+        The Contract Time will be&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+        by&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; days.
+      </td>
+    </tr>
+</#if>
+  </table>
+
+<#if showSignatures>
+  <!-- ===== Signatures ===== -->
+  <table style="margin-top: 16pt;">
+    <tr>
+      <td class="b" style="width: 52%;">Authorized by: NTD Mechanical</td>
+      <td class="b" style="width: 48%;">Accepted by: Subcontractor</td>
+    </tr>
+    <tr>
+      <td style="padding-top: 6pt;">Cary Reese</td>
+      <td style="padding-top: 6pt;">${(d.vendorName!"")?html}</td>
+    </tr>
+    <tr>
+      <td style="padding-top: 6pt;">${(d.subAddr1!"")?html}</td>
+      <td style="padding-top: 6pt;">${(d.vendorCity!"")?html}, ${(d.vendorState!"")?html} ${(d.vendorZip!"")?html}</td>
+    </tr>
+    <tr>
+      <td style="padding-top: 6pt;">${(d.subCity!"")?html}, ${(d.subState!"")?html} ${(d.subZip!"")?html}</td>
+      <td></td>
+    </tr>
+  </table>
+
+  <table style="margin-top: 14pt;">
+    <tr>
+      <td class="b" style="width: 52%; border-bottom: 1pt solid #000000; padding-bottom: 4pt;">BY:</td>
+      <td class="b" style="width: 48%; border-bottom: 1pt solid #000000; padding-bottom: 4pt;">BY:</td>
+    </tr>
+    <tr>
+      <td style="padding-top: 22pt; border-bottom: 1pt solid #000000; padding-bottom: 4pt;"><span class="b">DATE:</span>&nbsp;&nbsp;&nbsp;${(d.coDateLong!"")?html}</td>
+      <td class="b" style="padding-top: 22pt; border-bottom: 1pt solid #000000; padding-bottom: 4pt;">DATE:</td>
+    </tr>
+  </table>
+</#if>
+
+</#list>
+<#if !showSignatures>
+  <table style="margin-top: 16pt;">
+    <tr>
+      <td style="font-size: 8pt; line-height: 115%;">
+        1. TERMS - Pay when paid, Invoices received after the 20th of the month shall be considered in the following month.<br/>
+        2. Unless stated, FOB jobsite on shipping.<br/>
+        3. NTDW will not accept invoices 60 days after shipping.<br/>
+        4. Vendor is responsible for equipment and materials as enumerated per Plans, Specs, Addendums, ASI's etc. and includes but is not limited to quantities of items bid and /or listed herein required to complete the project.<br/>
+        5. Furnish electronic copy of submittals and IOM's. Payment shall not be processed until this data is received.<br/>
+        6. All items listed meet normal lead times unless noted.<br/>
+        7. PO binding unless notified within 10 days.<br/>
+        8. Materials and equipment shall meet building standards.<br/>
+        9. Freight carrier must notify this office (469-323-0454) 24 hours prior to delivery of material. failure to do so will result in a charge to the manufacturer.<br/>
+        10. Additions, deletions, and/or returned items will be invoiced and/or credited without restocking charges according to the above unit price structure.
+      </td>
+    </tr>
+  </table>
+</#if>
+</body>
+</pdf>
