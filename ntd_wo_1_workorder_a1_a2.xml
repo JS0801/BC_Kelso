@@ -1,0 +1,386 @@
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<#--
+  ============================================================================
+  NTD MECHANICAL - MSA EXHIBIT "A" PROJECT WORK ORDER (Subcontract PO)
+  FILE 1 : Work Order page, Exhibit A-1, A-2
+  File Cabinet: SuiteScripts > NTD XML FILES > ntd_wo_1_workorder_a1_a2.xml
+  (loaded by the NTD Print PO Suitelet for subsidiary 40)
+
+  Print order (merged by the Suitelet in a <pdfset>):
+    1. THIS FILE   Work Order, A-1, A-2                  always
+    2. Exhibit A-3 + PDFs attached to the PO             only if the PO has attached PDFs
+    3. Exhibit A-4                                       always
+    4. Exhibit A-5 + custbody_bc_progress_schedule       only if the field holds a PDF
+    5. Exhibit A-6 + custbody_mwbe_dev_program           only if the field holds a PDF
+    6. Exhibit A-7 + custbody_other_required_docs        only if the field holds a PDF
+
+  Record type: Purchase Order
+  Based on: 2024_01_19_MSA_Exhibit_A_-_PROJECT_WORK_ORDER_-_TEMPLATE (Subc PO).docx
+
+  Fields used from the current PO:
+    tranid, trandate, total, email, subsidiary, cseg_bc_project
+    billaddressee, billaddr1, billaddr2, billcity, billstate, billzip, billphone
+    custbody_bc_project_address_details / _sourced / custbody_bc_bcproj_address /
+      custbody_bc_project_address          Project LOCATION (first one with a value)
+    custbody_bc_scope_description        A-2 "Provide and install ..."
+    item: custcol_bc_retentions_percentage (fallback: custbody_appf_ap_retainage_percent,
+          custbody_appf_holdbk_retain_percent)
+
+  Suitelet data source "ntd" (NTD Print PO Suitelet, subsidiary 40):
+    ntd.companyAddress   Subsidiary main address, Attention after the name   Company block
+    ntd.projNumber       BC Project > custrecord_bc_proj_number         NTD Project No.
+    ntd.pmEmail          BC Project > Project Manager > Email             Company Email
+    ntd.projectAddress   BC Project Address, first with type = 1          LOCATION
+    ntd.ownerAddress     BC Project Address, first with type = 2          OWNER'S ADDRESS
+    ntd.customerName     BC Project > Customer name                       GENERAL CONTRACTOR
+    ntd.customerAddress  BC Project > Customer > Default Address          GC ADDRESS
+  ntd values are raw text; this template escapes them with ?html.
+  When "ntd" is not passed (standard print), the fields below are used instead.
+
+  Optional custom body fields (print blank until created):
+    custbody_ntd_wo_proj_number, custbody_ntd_wo_pm_email, custbody_ntd_wo_sub_no,
+    custbody_ntd_wo_msa_date, custbody_ntd_wo_gc_name, custbody_ntd_wo_gc_addr,
+    custbody_ntd_wo_owner_name, custbody_ntd_wo_owner_addr
+  ============================================================================
+-->
+
+<#-- ============================ FIELD MAPPING ============================ -->
+<#-- Company
+     Preferred: ntd.companyAddress from the Suitelet, already ordered as
+       Company Name / Attention / Addr1 / Addr2 / Addr3 / City, ST Zip
+     Fallback (no Suitelet data): Subsidiary > Main Address text. NetSuite prints Attention
+       ABOVE the addressee there, so a leading "dba" line is moved under the name.
+     coName = company, coDba = the "dba ..." line (if any), coRest = everything after. -->
+<#assign ntdCoAddr = (ntd.companyAddress)!"" >
+<#assign subAddrLines = [] >
+<#assign coName = "" ><#assign coDba = "" ><#assign coRest = [] >
+<#assign dbaPattern = "^(d/b/a|dba|d\\.b\\.a\\.).*" >
+
+<#if ntdCoAddr?has_content>
+  <#list ntdCoAddr?split("\n") as ln>
+    <#if ln?trim?has_content><#assign subAddrLines = subAddrLines + [ln?trim?html] ></#if>
+  </#list>
+  <#if subAddrLines?has_content><#assign coName = subAddrLines[0] ></#if>
+  <#if subAddrLines?size gt 1><#assign coRest = subAddrLines[1..] ></#if>
+  <#-- Line 2 is Attention (when set). Pull it out as the dba only if it is one. -->
+  <#if coRest?has_content && coRest[0]?lower_case?matches(dbaPattern)>
+    <#assign coDba = coRest[0] >
+    <#if coRest?size gt 1><#assign coRest = coRest[1..] ><#else><#assign coRest = [] ></#if>
+  </#if>
+<#else>
+  <#assign subAddrRaw = (subsidiary.mainaddress_text)!"" >
+  <#if !subAddrRaw?has_content><#assign subAddrRaw = (companyInformation.addressText)!"" ></#if>
+  <#list subAddrRaw?replace("<br />","\n")?replace("<br/>","\n")?replace("<br>","\n")?split("\n") as ln>
+    <#if ln?trim?has_content><#assign subAddrLines = subAddrLines + [ln?trim] ></#if>
+  </#list>
+  <#if subAddrLines?size gt 1 && subAddrLines[0]?lower_case?matches(dbaPattern)>
+    <#assign coDba = subAddrLines[0] ><#assign coName = subAddrLines[1] >
+    <#if subAddrLines?size gt 2><#assign coRest = subAddrLines[2..] ></#if>
+  <#elseif subAddrLines?has_content>
+    <#assign coName = subAddrLines[0] >
+    <#if subAddrLines?size gt 1><#assign coRest = subAddrLines[1..] ></#if>
+  </#if>
+</#if>
+<#if coRest?has_content && coRest?last?upper_case?matches("UNITED STATES.*|USA|US")>
+  <#if coRest?size gt 1><#assign coRest = coRest[0..(coRest?size - 2)] ><#else><#assign coRest = [] ></#if>
+</#if>
+<#assign coDbaShort = coDba?replace("^(d/b/a|dba|d\\.b\\.a\\.)\\s*","","ri")?trim >
+
+<#-- BC Project -->
+<#assign fProjName   = (record.cseg_bc_project)!"" >
+<#assign fProjNo     = ((ntd.projNumber)!"")?html >
+<#if !fProjNo?has_content><#assign fProjNo = (record.custbody_ntd_wo_proj_number)!"" ></#if>
+<#assign fPmEmail    = ((ntd.pmEmail)!"")?html >
+<#if !fPmEmail?has_content><#assign fPmEmail = (record.custbody_ntd_wo_pm_email)!"" ></#if>
+<#assign fProjAddr   = ((ntd.projectAddress)!"")?html >
+<#if !fProjAddr?has_content><#assign fProjAddr = (record.custbody_bc_project_address_details)!"" ></#if>
+<#if !fProjAddr?has_content><#assign fProjAddr = (record.custbody_bc_project_address_sourced)!"" ></#if>
+<#if !fProjAddr?has_content><#assign fProjAddr = (record.custbody_bc_bcproj_address)!"" ></#if>
+<#if !fProjAddr?has_content><#assign fProjAddr = (record.custbody_bc_project_address)!"" ></#if>
+<#assign fProjAddr = fProjAddr?replace("<br>","\n")?replace("<br/>","\n")?replace("<br />","\n") >
+
+<#-- Vendor / Subcontractor -->
+<#assign fVendName   = (record.billaddressee)!"" >
+<#if !fVendName?has_content><#assign fVendName = (record.entity)!"" ></#if>
+<#assign fVendAddr1  = (record.billaddr1)!"" >
+<#assign fVendAddr2  = (record.billaddr2)!"" >
+<#assign fVendCSZ    = "" >
+<#if (record.billcity)?has_content || (record.billstate)?has_content || (record.billzip)?has_content>
+  <#assign fVendCSZ = ((record.billcity)!"") + (((record.billcity)!"")?has_content?string(", ","")) + ((record.billstate)!"") + " " + ((record.billzip)!"") >
+</#if>
+<#assign fVendPhone  = (record.billphone)!"" >
+<#assign fVendEmail  = (record.email)!"" >
+
+<#-- Transaction -->
+<#assign fWoNo       = (record.tranid)!"" >
+<#assign fPoDate     = (record.trandate)!"" >
+<#assign fRetention  = "" >
+<#if record.item?has_content><#assign fRetention = (record.item[0].custcol_bc_retentions_percentage)!"" ></#if>
+<#if !fRetention?has_content><#assign fRetention = (record.custbody_appf_ap_retainage_percent)!"" ></#if>
+<#if !fRetention?has_content><#assign fRetention = (record.custbody_appf_holdbk_retain_percent)!"" ></#if>
+
+<#-- Scope (A-2) -->
+<#assign fScopeDesc  = (record.custbody_bc_scope_description)!"" >
+
+<#-- Blue (manual unless the optional field is populated) -->
+<#assign fSubNo      = (record.custbody_ntd_wo_sub_no)!"" >
+<#assign fMsaDate    = (record.custbody_ntd_wo_msa_date)!"" >
+<#-- GC and Owner
+     With the Suitelet ("ntd"), names and addresses arrive already separated:
+       ntd.customerName / ntd.customerAddress
+     The Suitelet only takes the first address line off as the name when it matches a
+     name on the record, so the address prints as it comes.
+     Owner: name from custbody_ntd_wo_owner_name, address from ntd.ownerAddress.
+     Without the Suitelet, the optional custom body fields are used as they are. -->
+<#assign useNtd = ntd?? >
+<#assign fGcName = (record.custbody_ntd_wo_gc_name)!"" >
+<#if !fGcName?has_content && useNtd><#assign fGcName = ((ntd.customerName)!"")?html ></#if>
+<#assign fGcAddr = "" >
+<#if useNtd><#assign fGcAddr = ((ntd.customerAddress)!"")?html ></#if>
+<#if !fGcAddr?has_content><#assign fGcAddr = (record.custbody_ntd_wo_gc_addr)!"" ></#if>
+<#assign fGcAddr = fGcAddr?replace("<br>","\n")?replace("<br/>","\n")?replace("<br />","\n")?replace("\r\n","\n") >
+
+<#assign fOwnerName = (record.custbody_ntd_wo_owner_name)!"" >
+<#assign fOwnerAddr = "" >
+<#if useNtd><#assign fOwnerAddr = ((ntd.ownerAddress)!"")?html ></#if>
+<#if !fOwnerAddr?has_content><#assign fOwnerAddr = (record.custbody_ntd_wo_owner_addr)!"" ></#if>
+<#assign fOwnerAddr = fOwnerAddr?replace("<br>","\n")?replace("<br/>","\n")?replace("<br />","\n")?replace("\r\n","\n") >
+
+<#-- Contract Sum = PO total -->
+<#assign poTotal = 0 >
+<#if record.total?has_content>
+  <#if record.total?is_number><#assign poTotal = record.total >
+  <#else><#assign poTotal = record.total?string?replace("[^0-9.\\-]","","r")?number ></#if>
+</#if>
+
+<#-- ============================ HELPERS ============================ -->
+<#function w999 n>
+  <#local ones = ["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"]>
+  <#local tens = ["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"]>
+  <#local s = "">
+  <#local h = (n / 100)?floor>
+  <#local r = n % 100>
+  <#if h gt 0><#local s = ones[h] + " Hundred"></#if>
+  <#if r gt 0>
+    <#if s?has_content><#local s = s + " "></#if>
+    <#if r lt 20><#local s = s + ones[r]>
+    <#else>
+      <#local s = s + tens[(r / 10)?floor]>
+      <#if (r % 10) gt 0><#local s = s + "-" + ones[r % 10]></#if>
+    </#if>
+  </#if>
+  <#return s>
+</#function>
+
+<#function amountWords amt>
+  <#local a = amt?abs>
+  <#local d = a?floor>
+  <#local c = ((a - d) * 100)?round>
+  <#if c == 100><#local d = d + 1><#local c = 0></#if>
+  <#local scales = ["","Thousand","Million","Billion"]>
+  <#local words = "">
+  <#list 0..3 as i>
+    <#local chunk = d % 1000>
+    <#if chunk gt 0>
+      <#local part = w999(chunk)>
+      <#if scales[i]?has_content><#local part = part + " " + scales[i]></#if>
+      <#if words?has_content><#local words = part + " " + words><#else><#local words = part></#if>
+    </#if>
+    <#local d = (d / 1000)?floor>
+  </#list>
+  <#if !words?has_content><#local words = "Zero"></#if>
+  <#return words + " and " + c?string("00") + "/100 Dollars">
+</#function>
+
+<#macro v val blank="______________"><#if val?has_content>${val}<#else>${blank}</#if></#macro>
+<#macro ml val blank="______________"><#if val?has_content>${val?replace("\r\n","<br />")?replace("\n","<br />")}<#else>${blank}</#if></#macro>
+<#macro ctr style=""><table style="width:100%; margin:0;"><tr><td align="center" style="width:100%; text-align:center; padding:0; ${style}"><#nested></td></tr></table></#macro>
+
+<pdf>
+<head>
+  <macrolist>
+    <macro id="nlheader">
+      <table style="width:100%;"><tr><td style="padding:0;">
+          <@filecabinet nstype="image" src="${ntd.logoUrl?html}" style="width:100px; height:79px;" />
+      </td></tr></table>
+    </macro>
+  </macrolist>
+  <style type="text/css">
+    * { font-family: sans-serif; }
+    body { font-size: 8.5pt; line-height: 125%; }
+    table { border-collapse: collapse; width: 100%; }
+    td { padding: 1px 2px; vertical-align: top; }
+    p { margin: 0 0 6px 0; text-align: justify; }
+    .c { text-align: center; }
+    .b { font-weight: bold; }
+    .title { font-size: 10pt; font-weight: bold; text-align: center; }
+    .sechd { font-weight: bold; text-align: center; margin-top: 8px; margin-bottom: 3px; }
+    .exhibit { font-size: 10pt; font-weight: bold; text-align: center; margin-top: 12px; }
+    .newpage { page-break-before: always; }
+    .box { border: 0.75pt solid #000; }
+    .box td { font-size: 8pt; }
+    .grid td { border: 0.5pt solid #000; padding: 3px 4px; font-size: 8pt; }
+    .lines td { border-bottom: 0.5pt solid #999; padding: 3px 4px; font-size: 8pt; }
+    .lines th { border-bottom: 0.75pt solid #000; padding: 3px 4px; font-size: 8pt; font-weight: bold; background-color: #eeeeee; }
+    .chk { border: 0.75pt solid #000; width: 8px; height: 8px; }
+  </style>
+</head>
+<body header="nlheader" header-height="85px" size="Letter" padding="0.5in 1in 1in 1in">
+
+<!-- ============================ PAGE 1 : WORK ORDER ============================ -->
+<@ctr style="font-size:10pt; font-weight:bold; padding-top:6px;">EXHIBIT &#8220;A&#8221;</@ctr>
+<@ctr style="font-weight:bold; ">Work Order</@ctr>
+<@ctr style="font-weight:bold; font-size:11pt; padding-top:2px; padding-bottom:8px;">Work Order No. <u>${fWoNo}</u></@ctr>
+
+<table class="box">
+<tr>
+  <td style="width:50%; border-right:0.75pt solid #000; padding:4px;">
+    <span class="b">Company:</span><br /><br />
+    <span style="font-size:10pt;">${coName}<br />
+    <#if coDba?has_content>${coDba}<br /></#if>
+    <#list coRest as ln>${ln}<br /></#list></span>
+    <br />
+    <table>
+      <tr><td style="width:60px; padding:0;" class="b">Email:</td><td style="padding:0;">${fPmEmail}</td></tr>
+    </table>
+  </td>
+  <td style="width:50%; padding:4px;">
+    <span class="b">Master Subcontract Agreement No.</span> <@v val=fSubNo blank="__________" /><br />
+    <span class="b">NTD Project No.</span> ${fProjNo}<br /><br />
+    <table>
+      <tr><td style="width:75px; padding:0;" class="b">Subcontractor:</td><td style="padding:0;">${fVendName}</td></tr>
+      <tr><td style="padding:0;" class="b">Address:</td><td style="padding:0;">
+        <#if fVendAddr1?has_content>${fVendAddr1}<br /><#if fVendAddr2?has_content>${fVendAddr2}<br /></#if>${fVendCSZ}
+        <#else>${(record.billaddress)!""}</#if>
+      </td></tr>
+      <tr><td style="padding:0;" colspan="2">&nbsp;</td></tr>
+      <tr><td style="padding:0;" class="b">Phone:</td><td style="padding:0;">${fVendPhone}</td></tr>
+      <tr><td style="padding:0;" class="b">Email:</td><td style="padding:0;">${fVendEmail}</td></tr>
+    </table>
+  </td>
+</tr>
+</table>
+
+<p style="margin-top:8px;">This Work Ordered is entered between <b><u>${coName?upper_case}<#if coDbaShort?has_content> dba ${coDbaShort?upper_case}</#if></u></b>, (&#8220;Company&#8221;), and <b><u>${fVendName}</u></b> (&#8220;Subcontractor&#8221;) on <b><u>${fPoDate}</u></b> and is supplementary to and governed by the terms and conditions of the Master Subcontract Agreement dated <u><@v val=fMsaDate blank="____________" /></u>, which is incorporated herein by reference.</p>
+
+<table style="width: 100%; page-break-inside: avoid;">
+<tr><td style="font-weight:bold; padding-top:8px;" align="center">SECTION 1</td></tr>
+<tr><td align="center">PROJECT &amp; PARTIES</td></tr>
+<tr><td>
+  <table align="center" style="width:80%;">
+    <tr><td class="b" style="width:45%;">PROJECT NAME</td><td class="b">${fProjName}</td></tr>
+    <tr><td class="b">LOCATION</td><td class="b"><@ml val=fProjAddr blank="" /></td></tr>
+    <tr><td colspan="2">&nbsp;</td></tr>
+    <tr><td class="b">GENERAL CONTRACTOR</td><td class="b"><@v val=fGcName blank="" /></td></tr>
+    <tr><td class="b">GC ADDRESS</td><td class="b"><@ml val=fGcAddr blank="" /></td></tr>
+    <tr><td colspan="2">&nbsp;</td></tr>
+    <tr><td class="b">NAME OF OWNER</td><td class="b"><@v val=fOwnerName blank="" /></td></tr>
+    <tr><td class="b">OWNER&#8217;S ADDRESS</td><td class="b"><@ml val=fOwnerAddr blank="" /></td></tr>
+  </table>
+</td></tr>
+</table>
+
+<table style="width: 100%; page-break-inside: avoid;">
+<tr><td style="font-weight:bold; padding-top:8px;" align="center">SECTION 2</td></tr>
+<tr><td align="center">CONTRACT DOCUMENTS</td></tr>
+<tr><td>
+  <p>This Work Order and the documents listed below that are specifically incorporated herein, the Master Subcontract Agreement and all documents specified therein, and the documents attached hereto as <b>Exhibit &#8220;A-3&#8221;</b> constitute the contract documents (the &#8220;Contract Documents&#8221;).</p>
+</td></tr>
+</table>
+
+<table class="grid" align="center" style="width:75%;">
+  <tr><td colspan="3" align="center" class="c">X = document included</td></tr>
+  <tr><td align="center" class="c" style="width:8%;">&nbsp;</td><td align="center" class="c" style="width:8%;">A-1</td><td>Insurance Requirements (if modified from Master Subcontract Agreement)</td></tr>
+  <tr><td align="center" class="c">&nbsp;</td><td align="center" class="c">A-2</td><td>Scope of Work</td></tr>
+  <tr><td align="center" class="c">&nbsp;</td><td align="center" class="c">A-3</td><td>List of Contract Documents</td></tr>
+  <tr><td align="center" class="c">&nbsp;</td><td align="center" class="c">A-4</td><td>Special Conditions, Inclusions and Exclusions</td></tr>
+  <tr><td align="center" class="c">&nbsp;</td><td align="center" class="c">A-5</td><td>Progress Schedule</td></tr>
+  <tr><td align="center" class="c">&nbsp;</td><td align="center" class="c">A-6</td><td>M/W/BE Development Program</td></tr>
+  <tr><td align="center" class="c">&nbsp;</td><td align="center" class="c">A-7</td><td>Other &#8211; <u>i.e. ROCIP Forms, etc.</u></td></tr>
+</table>
+
+<table style="width: 100%; page-break-inside: avoid;">
+<tr><td style="font-weight:bold; padding-top:8px;" align="center">SECTION 2</td></tr>
+<tr><td align="center">CONTRACT SUM</td></tr>
+<tr><td>
+  <p>Company agrees to pay the Subcontractor for the performance of its work at Dallas, Texas, as herein provided, the sum of: <b><u>${amountWords(poTotal)}</u></b> herein called the &#8220;Subcontract Sum&#8221; <b><u>($${poTotal?string[",##0.00"]}</u>)</b>.</p>
+</td></tr>
+</table>
+
+<table style="width: 100%; page-break-inside: avoid;">
+<tr><td style="font-weight:bold; padding-top:8px;" align="center">SECTION 3</td></tr>
+<tr><td align="center">WARRANTIES &amp; REPRESENTATIONS</td></tr>
+<tr><td>
+  <p>The Subcontractor represents and warrants that it is fully qualified and experienced in every respect to perform the work set forth in herein and that it is properly licensed, equipped, organized and financed to perform such work. The Subcontractor further certifies that it has carefully examined this Work Order, the Master Subcontract Agreement, the Contract Documents, and the project site and is fully familiar with all of the terms and conditions thereof and has fully acquainted itself with job site conditions that may affect the cost or timeliness of the Subcontractor's performance, that it has made all investigations essential to a full understanding of the difficulties which may be encountered in performing the work and that it is not relying on any opinions or representations of Contractor; and, as between the parties hereto, Subcontractor will assume full and complete responsibility for all conditions relating to the work, the site and its surroundings, and all risks in connection therewith.</p>
+</td></tr>
+</table>
+
+<table style="width: 100%; page-break-inside: avoid;">
+<tr><td style="font-weight:bold; padding-top:8px;" align="center">SECTION 5</td></tr>
+<tr><td align="center">PAYMENT REQUESTS</td></tr>
+<tr><td>
+  <p>Within fifteen (15) days from the date hereof, the Subcontractor shall furnish Company with a tabulated breakdown of the work covered hereby, listing items of the work in sufficient detail to easily facilitate payment estimates to be checked by Company as the work progresses. As said work progresses, Subcontractor shall submit to Company payment requests in the form of the document attached as <b>Exhibit &#8220;H&#8221;</b> to the Master Subcontract Agreement (in proportion to amounts received from contractor). Company shall make prompt monthly payments pursuant to the Subcontractor's proper monthly billings, covering all labor and materials furnished to and installed in the job by the Subcontractor subsequent to its previous monthly billing, and subject to the condition's precedent set forth in the Master Subcontract Agreement.</p>
+</td></tr>
+</table>
+
+<table style="width: 100%; page-break-inside: avoid;">
+<tr><td style="font-weight:bold; padding-top:8px;" align="center">SECTION 6</td></tr>
+<tr><td align="center">SUBMITTALS</td></tr>
+<tr><td>
+  <p>Subcontractor shall submit to Company, within 30 days after execution of this Agreement, complete data, catalogue cuts and/or samples as required by the Contract Documents. Approval of any such drawings, data, catalogue cuts and/or samples shall not relieve Subcontractor of any responsibility for execution of the Work in accordance with the requirements of the Contract Documents. Shop drawings shall be submitted as required by specifications to coincide with job progress.</p>
+</td></tr>
+</table>
+
+<table style="width: 100%; page-break-inside: avoid;">
+<tr><td style="font-weight:bold; padding-top:8px;" align="center">SECTION 7</td></tr>
+<tr><td align="center">SCOPE OF WORK</td></tr>
+<tr><td>
+  <p>Subcontractor agrees to provide at its own cost and expense all labor, materials, supervision, machinery, tools, scaffolding, housing facilities, and any other items necessary to timely and fully complete the following work strict accordance with the Contract Documents.</p>
+  <p>The Scope of Work shall be defined by the Contract Documents and more specifically described in the project specifications, including but not necessarily limited to <b>Division 23</b>, of the project specifications, and in <b>Exhibit &#8220;A-2</b>,&#8221; attached hereto. Additional Special Conditions, Inclusions and Exclusions, pertaining to the execution and completion of the Sublet Work are listed in <b>Exhibit &#8220;A-4,&#8221;</b> attached hereto.</p>
+  <p>IN WITNESS WHEREOF, the parties hereto, being duly authorized to execute the same, set their hands this day and year first above written.</p>
+</td></tr>
+<tr><td style="padding:0;">
+<#-- Signature block sits inside the Section 7 table so it stays on the same page -->
+<table style="margin-top:10px;">
+  <tr><td class="b" style="width:50%;">COMPANY</td><td class="b" style="width:50%;">SUBCONTRACTOR</td></tr>
+  <tr><td colspan="2">&nbsp;</td></tr>
+  <tr><td class="b">NORTH TEXAS DUCTWORKS, LLC</td><td class="b">${fVendName}</td></tr>
+  <tr><td>2477 MERRITT DRIVE<br />GARLAND, TEXAS 75041</td><td>&nbsp;</td></tr>
+  <tr><td colspan="2">&nbsp;</td></tr>
+  <tr><td>By: ______________________________</td><td>By: ______________________________</td></tr>
+  <tr><td>Name, Title</td><td>Title: ____________________________</td></tr>
+  <tr><td colspan="2">&nbsp;</td></tr>
+  <tr><td>Date: ______________</td><td>Date: ______________</td></tr>
+</table>
+</td></tr>
+</table>
+
+<!-- ============================ EXHIBIT A-1 ============================ -->
+<div class="newpage">
+<table style="width: 100%; page-break-inside: avoid;">
+<tr><td style="font-weight:bold; padding-top:8px;" align="center">EXHIBIT &#8220;A-1&#8221;</td></tr>
+<tr><td align="center">INSURANCE REQUIREMENTS</td></tr>
+<tr><td>
+  <p style="font-size:10pt; margin-top:12px;">(If modified from Master Subcontract Agreement, in which case the insurance requirements set forth herein shall prevail.)</p>
+</td></tr>
+</table>
+</div>
+
+<!-- ============================ EXHIBIT A-2 ============================ -->
+<div class="newpage">
+<table style="width: 100%; page-break-inside: avoid;">
+<tr><td style="font-weight:bold; padding-top:8px;" align="center">EXHIBIT &#8220;A-2&#8221;</td></tr>
+<tr><td align="center">SCOPE OF WORK</td></tr>
+<tr><td>
+  <p style="margin-top:14px;">THE SCOPE OF WORK IS BASED ON APPROVED SUBMITTALS ONLY.  DELIVERY TIME AND LOCATION TO BE RELAYED AFTER APPROVED SUBMITTALS ARE RECEIVED FROM PROJECT TEAM.</p>
+  <p>Provide and install <b><@v val=fScopeDesc blank="____________________" /></b> in accordance with Project Plans dated <u>____________</u>, Specifications and <b>Addenda</b> ________ as shown below:</p>
+  <p class="b" style="margin-top:10px;"><u>RETAINAGE ON THIS PROJECT IS: <@v val=fRetention blank="__________" /></u></p>
+  <p class="b" style="margin-top:10px;">ADDITIONAL SCOPE ITEMS</p>
+  <p>&nbsp;</p>
+</td></tr>
+</table>
+</div>
+
+</body>
+</pdf>
