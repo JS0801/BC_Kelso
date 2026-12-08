@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<#--
+  ============================================================================
+  NTD MECHANICAL - MSA EXHIBIT "A" PROJECT WORK ORDER (Subcontract PO)
+  Exhibit A-7 (cover page for custbody_other_required_docs)
+  Suggested template script ID: CUSTTMPL_NTD_WO_EXHIBIT_A7
+  Record type: Purchase Order
+  No record fields used.
+  ============================================================================
+-->
+
+<pdf>
+<head>
+  <macrolist>
+    <macro id="nlheader">
+      <table style="width:100%;"><tr><td style="padding:0;">
+          <@filecabinet nstype="image" src="${ntd.logoUrl?html}" style="width:100px; height:79px;" />
+      </td></tr></table>
+    </macro>
+  </macrolist>
+  <style type="text/css">
+    * { font-family: sans-serif; }
+    body { font-size: 8.5pt; line-height: 125%; }
+    table { border-collapse: collapse; width: 100%; }
+    td { padding: 1px 2px; vertical-align: top; }
+    p { margin: 0 0 6px 0; text-align: justify; }
+    .c { text-align: center; }
+    .b { font-weight: bold; }
+    .newpage { page-break-before: always; }
+    .lines td { border-bottom: 0.5pt solid #999; padding: 3px 4px; font-size: 8pt; }
+    .lines th { border-bottom: 0.75pt solid #000; padding: 3px 4px; font-size: 8pt; font-weight: bold; background-color: #eeeeee; }
+    .chk { border: 0.75pt solid #000; width: 8px; height: 8px; }
+  </style>
+</head>
+<body header="nlheader" header-height="85px" size="Letter" padding="0.5in 1in 1in 1in">
+
+<!-- ============================ EXHIBIT A-7 ============================ -->
+<div>
+<table style="width: 100%">
+<tr><td style="font-weight:bold; padding-top:8px;" align="center">EXHIBIT &#8220;A-7&#8221;</td></tr>
+<tr><td align="center">OTHER &#8211; i.e. ROCIP FORMS, ETC.</td></tr>
+<tr><td>
+  <p>&nbsp;</p>
+</td></tr>
+</table>
+</div>
+</body>
+</pdf>
