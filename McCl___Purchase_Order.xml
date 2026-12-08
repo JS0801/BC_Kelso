@@ -274,10 +274,12 @@
               <tr><td class="boxhead" colspan="3">SHIP TO</td></tr>
               <tr>
                 <td colspan="3" class="boxline">
-                  <#if record.shipaddress?trim?has_content>
-                      ${record.shipaddress}
+                  <#if record.shipto?trim?has_content>
+                      1${record.shipaddress}
+                  <#elseif record.location.id = '188' || record.location.id = '187'>
+                    2${record.shipaddress}
                    <#elseif record.location.id = '189'> 
-                    ${(record.custbody_bc_project_address.custrecord_bc_address_address)!""}
+                    3${(record.custbody_bc_project_address.custrecord_bc_address_address)!""}
                      <#else>
                        North Texas Ductworks, LLC<br/>
                        2477 Merritt Dr<br/>
