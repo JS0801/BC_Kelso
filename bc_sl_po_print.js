@@ -56,6 +56,9 @@ define(['N/record', 'N/render', 'N/search', 'N/file', 'N/xml'], (record, render,
         const ntdData = getNtdData(currRec.getValue('cseg_bc_project'));
         // Subsidiary address with Attention right after the company name
         ntdData.companyAddress = getCompanyAddress(subRec);
+        ntdData.logoUrl = file.load({
+  id: 918485
+}).url;
 
         const merged = buildNtdPackage({
           poId: poId,
