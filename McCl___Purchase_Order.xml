@@ -274,7 +274,7 @@
               <tr><td class="boxhead" colspan="3">SHIP TO</td></tr>
               <tr>
                 <td colspan="3" class="boxline">
-                  <#if record.shipto?trim?has_content>
+                  <#if record.shipaddress?trim?has_content>
                       1${record.shipaddress}
                   <#elseif record.location.id = '188' || record.location.id = '187'>
                     2${record.shipaddress}
