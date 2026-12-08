@@ -376,7 +376,7 @@
   <p style="margin-top:14px;">THE SCOPE OF WORK IS BASED ON APPROVED SUBMITTALS ONLY.  DELIVERY TIME AND LOCATION TO BE RELAYED AFTER APPROVED SUBMITTALS ARE RECEIVED FROM PROJECT TEAM.</p>
   <p>Provide and install <b><@v val=fScopeDesc blank="____________________" /></b> in accordance with Project Plans dated <u>____________</u>, Specifications and <b>Addenda</b> ________ as shown below:</p>
   <p class="b" style="margin-top:10px;"><u>RETAINAGE ON THIS PROJECT IS: <@v val=fRetention blank="__________" /></u></p>
-  <p class="b" style="margin-top:10px;">ADDITIONAL SCOPE ITEMS</p>
+  <p class="b" style="margin-top:10px;">ADDITIONAL SCOPE WORK</p>
   <p>&nbsp;</p>
 </td></tr>
 </table>
