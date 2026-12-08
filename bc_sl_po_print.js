@@ -2,23 +2,22 @@
  * @NApiVersion 2.1
  * @NScriptType Suitelet
  */
-define(['N/record', 'N/render', 'N/search', 'N/file', 'N/xml', 'N/url'], (record, render, search, file, xml, nsUrl) => {
+define(['N/record', 'N/render', 'N/search', 'N/file', 'N/xml'], (record, render, search, file, xml) => {
 
   const TEMP_FOLDER = '72106';
 
   // ---------------- Subsidiary 40 (NTD Mechanical) work order package ----------------
   const NTD = {
     SUBSIDIARY: 40,
-    // XML templates are loaded from File Cabinet: SuiteScripts > NTD XML FILES.
-    // The folder and logo are looked up by name because their internal IDs differ
-    // between sandbox and production. TEMPLATE_FOLDER is filled in per request.
-    TEMPLATE_FOLDER_NAME: 'NTD XML FILES',
-    TEMPLATE_FOLDER: null,
-    LOGO_FILE_NAME: 'NTD-Emblem-Logo.png', // printed on every page as ${ntd.logoUrl}
+    // XML templates are loaded from File Cabinet: SuiteScripts > NTD XML FILES
+    TEMPLATE_FOLDER: '187503',
     TPL_MAIN: 'ntd_wo_1_workorder_a1_a2.xml',   // Work Order, A-1, A-2
     TPL_A3: 'ntd_wo_2_exhibit_a3.xml',          // List of Contract Documents
     TPL_A4: 'ntd_wo_3_exhibit_a4.xml',          // Special Conditions, Inclusions and Exclusions
-    // Exhibit page + document field. The page prints only when the field holds a PDF.
+    // DEV-624: Never append the known Smallpdf demonstration attachment.
+    EXCLUDED_PDF_IDS: ['604687'],
+    EXCLUDED_PDF_NAMES: ['get_started_with_smallpdf.pdf'],
+    // Exhibit pages always print; supporting PDFs are optional.
     DOC_EXHIBITS: [
       { label: 'A5', template: 'ntd_wo_4_exhibit_a5.xml', field: 'custbody_bc_progress_schedule' },
       { label: 'A6', template: 'ntd_wo_5_exhibit_a6.xml', field: 'custbody_mwbe_dev_program' },
@@ -57,9 +56,6 @@ define(['N/record', 'N/render', 'N/search', 'N/file', 'N/xml', 'N/url'], (record
         const ntdData = getNtdData(currRec.getValue('cseg_bc_project'));
         // Subsidiary address with Attention right after the company name
         ntdData.companyAddress = getCompanyAddress(subRec);
-
-        NTD.TEMPLATE_FOLDER = findTemplateFolderId(NTD.TEMPLATE_FOLDER_NAME);
-        ntdData.logoUrl = getLogoUrl(NTD.LOGO_FILE_NAME, NTD.TEMPLATE_FOLDER);
 
         const merged = buildNtdPackage({
           poId: poId,
@@ -126,11 +122,11 @@ define(['N/record', 'N/render', 'N/search', 'N/file', 'N/xml', 'N/url'], (record
   // =====================================================================
   //  Subsidiary 40 package
   //    1. Work Order, A-1, A-2                      always
-  //    2. A-3 + PDFs attached to the PO             only if the PO has attached PDFs
+  //    2. A-3 + optional PDFs attached to the PO    exhibit always
   //    3. A-4                                       always
-  //    4. A-5 + custbody_bc_progress_schedule       only if the field holds a PDF
-  //    5. A-6 + custbody_mwbe_dev_program           only if the field holds a PDF
-  //    6. A-7 + custbody_other_required_docs        only if the field holds a PDF
+  //    4. A-5 + custbody_bc_progress_schedule       exhibit always; PDF optional
+  //    5. A-6 + custbody_mwbe_dev_program           exhibit always; PDF optional
+  //    6. A-7 + custbody_other_required_docs        exhibit always; PDF optional
   // =====================================================================
   function buildNtdPackage(ctx) {
     const parts = [];
@@ -153,10 +149,8 @@ define(['N/record', 'N/render', 'N/search', 'N/file', 'N/xml', 'N/url'], (record
         const url = copyPdfToTemp(id, 'att' + (i + 1), ctx);
         if (url) attachedUrls.push(url);
       });
-    if (attachedUrls.length) {
-      parts.push(renderTemplateToTemp(NTD.TPL_A3, 'A3', ctx));
-      attachedUrls.forEach((u) => parts.push(u));
-    }
+    parts.push(renderTemplateToTemp(NTD.TPL_A3, 'A3', ctx));
+    attachedUrls.forEach((u) => parts.push(u));
     log.debug('A-3 attached PDFs', attachedUrls.length);
 
     // 3. A-4 always
@@ -164,15 +158,12 @@ define(['N/record', 'N/render', 'N/search', 'N/file', 'N/xml', 'N/url'], (record
 
     // 4-6. A-5 / A-6 / A-7 + their documents
     fieldDocs.forEach((d) => {
-      if (!d.fileId) return;
-      if (!ctx.templates[d.exhibit.template]) {
-        log.error('Template missing in folder ' + NTD.TEMPLATE_FOLDER, d.exhibit.template + ' - exhibit skipped');
-        return;
-      }
-      const docUrl = copyPdfToTemp(d.fileId, d.exhibit.label + '_doc', ctx);
-      if (!docUrl) return; // not a PDF or unreadable -> skip the exhibit page too
+      // Missing templates fail explicitly rather than silently omitting an exhibit.
       parts.push(renderTemplateToTemp(d.exhibit.template, d.exhibit.label, ctx));
-      parts.push(docUrl);
+      if (d.fileId) {
+        const docUrl = copyPdfToTemp(d.fileId, d.exhibit.label + '_doc', ctx);
+        if (docUrl) parts.push(docUrl);
+      }
     });
 
     const xmlString = ['<?xml version="1.0"?>', '<pdfset>']
@@ -291,43 +282,6 @@ define(['N/record', 'N/render', 'N/search', 'N/file', 'N/xml', 'N/url'], (record
     }
   }
 
-  // Internal ID of the NTD template folder (top-level folder under SuiteScripts)
-  function findTemplateFolderId(folderName) {
-    let folderId = null;
-    search.create({
-      type: search.Type.FOLDER,
-      filters: [['name', 'is', folderName]],
-      columns: [search.createColumn({ name: 'parent' })]
-    }).run().each((r) => {
-      // Prefer the one directly under SuiteScripts (-15); otherwise take the first match
-      if (!folderId || String(r.getValue({ name: 'parent' })) === '-15') folderId = r.id;
-      return true;
-    });
-    if (!folderId) throw new Error('Folder "' + folderName + '" not found in the File Cabinet');
-    log.debug('NTD template folder', folderId);
-    return folderId;
-  }
-
-  // Absolute URL of the logo (templates load it with <@filecabinet src="...">).
-  // Prefers the copy in the template folder, else any file with that name.
-  function getLogoUrl(fileName, folderId) {
-    let fileId = null;
-    search.create({
-      type: 'file',
-      filters: [['name', 'is', fileName]],
-      columns: [search.createColumn({ name: 'folder' })]
-    }).run().each((r) => {
-      if (!fileId || String(r.getValue({ name: 'folder' })) === String(folderId)) fileId = r.id;
-      return true;
-    });
-    if (!fileId) {
-      log.error('NTD logo missing', fileName + ' not found - pages print without the logo');
-      return '';
-    }
-    const domain = nsUrl.resolveDomain({ hostType: nsUrl.HostType.APPLICATION });
-    return 'https://' + domain + file.load({ id: fileId }).url;
-  }
-
   // All files in the template folder, keyed by file name
   function getTemplateFiles(folderId) {
     const map = {};
@@ -362,10 +316,19 @@ define(['N/record', 'N/render', 'N/search', 'N/file', 'N/xml', 'N/url'], (record
   }
 
   // Copy an existing PDF into the temp folder (online) so the merge can read it.
-  // Returns null if the file is not a PDF or cannot be read.
+  // Returns null for excluded samples, non-PDF files, or files that cannot be read.
   function copyPdfToTemp(fileId, label, ctx) {
+    // Central guard covers both A-3 attachments and A-5/A-6/A-7 document fields.
+    if (NTD.EXCLUDED_PDF_IDS.indexOf(String(fileId)) !== -1) {
+      log.audit('Excluded sample PDF', { id: fileId });
+      return null;
+    }
     try {
       const src = file.load({ id: fileId });
+      if (NTD.EXCLUDED_PDF_NAMES.indexOf(String(src.name || '').trim().toLowerCase()) !== -1) {
+        log.audit('Excluded sample PDF', { id: fileId, name: src.name });
+        return null;
+      }
       if (src.fileType !== file.Type.PDF) {
         log.audit('Skipped non-PDF file', { id: fileId, name: src.name, type: src.fileType });
         return null;
