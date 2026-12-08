@@ -3,15 +3,31 @@
  * @NScriptType Suitelet
  */
 
-define(['N/render', 'N/search', 'N/record','N/file'],
+define(['N/render', 'N/search', 'N/record', 'N/file'],
 
     function (render, search, record, file) {
+
+        // Subsidiary that uses the custom FreeMarker template (NTD Mechanical)
+        var CUSTOM_TEMPLATE_SUBSIDIARY_ID = '40';
+        // File Cabinet path (or internal id) of bc_subc_po_co_template.xml
+        var CUSTOM_TEMPLATE_FILE = 'SuiteScripts/NTD XML FILES/NTD_Subc_PO_Change_Order.xml';
+        // Purchase Order print: one page per SCR linked to the PO; signature block and
+        // disclaimer are dropped when the PO is a regular PO (custbodyntd_regular_po = T)
+        var PO_TEMPLATE_FILE = 'SuiteScripts/NTD XML FILES/NTD_PO_Change_Order.xml';
+
+        var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December'];
 
         function onRequest(context) {
             try {
                 var response = context.response;
                 var recId = context.request.parameters.recid;
                 log.debug('recId', recId);
+
+                if (context.request.parameters.rectype === 'po') {
+                    printPurchaseOrder(response, recId);
+                    return;
+                }
 
                 var objRecord = record.load({
                     type: 'customrecord_bc_sub_change_req',
@@ -20,19 +36,251 @@ define(['N/render', 'N/search', 'N/record','N/file'],
                 });
                 log.debug('objRecord', objRecord)
 
-                var xmlStr = createXmlStr(objRecord);
-                var renderer = render.create();
-                renderer.templateContent = xmlStr;
+                var subsidiaryId = getProjectSubsidiaryId(objRecord);
+                log.debug('Subsidiary id (template selection)', subsidiaryId);
 
-                var newfile;
-                newfile = renderer.renderAsPdf();
+                var renderer = render.create();
+
+                if (String(subsidiaryId) === CUSTOM_TEMPLATE_SUBSIDIARY_ID) {
+                    // ---------- Custom FreeMarker template ----------
+                    renderer.templateContent = file.load({ id: CUSTOM_TEMPLATE_FILE }).getContents();
+                    renderer.addCustomDataSource({
+                        format: render.DataSource.OBJECT,
+                        alias: 'importData',
+                        data: buildImportData(objRecord, subsidiaryId)
+                    });
+                } else {
+                    // ---------- Original template ----------
+                    renderer.templateContent = createXmlStr(objRecord);
+                }
+
+                var newfile = renderer.renderAsPdf();
                 newfile.name = 'Subcontract CO.pdf';
                 response.writeFile(newfile, true);
             } catch (error) {
-                log.debug('error', error)
+                log.error('error', error)
             }
         }
 
+        /**
+         * Purchase Order (subsidiary 40 only, see the UE): prints every Subcontract Change
+         * Request linked to the PO, one page each, with the NTD template.
+         * custbodyntd_regular_po = F -> original version (disclaimer + signature block)
+         * custbodyntd_regular_po = T -> same PDF without the disclaimer and signature block
+         */
+        function printPurchaseOrder(response, poId) {
+            var po = search.lookupFields({
+                type: search.Type.PURCHASE_ORDER,
+                id: poId,
+                columns: ['subsidiary', 'custbodyntd_regular_po']
+            });
+            var subsidiaryId = (po.subsidiary && po.subsidiary[0]) ? po.subsidiary[0].value : '';
+            var isRegularPo = po.custbodyntd_regular_po === true || po.custbodyntd_regular_po === 'T';
+
+            var pages = [];
+            getScrIdsForPo(poId).forEach(function (scrId) {
+                var scrRec = record.load({ type: 'customrecord_bc_sub_change_req', id: scrId, isDynamic: true });
+                pages.push(buildImportData(scrRec, subsidiaryId));
+            });
+            log.debug('PO ' + poId, { scrCount: pages.length, isRegularPo: isRegularPo });
+
+            if (!pages.length) {
+                response.write('No Subcontract Change Requests are linked to this Purchase Order.');
+                return;
+            }
+
+            var renderer = render.create();
+            renderer.templateContent = file.load({ id: PO_TEMPLATE_FILE }).getContents();
+            renderer.addCustomDataSource({
+                format: render.DataSource.OBJECT,
+                alias: 'importData',
+                // String flag: NetSuite's FreeMarker doesn't reliably keep JS booleans
+                data: { pages: pages, showSignatures: isRegularPo ? 'F' : 'T' }
+            });
+
+            var pdf = renderer.renderAsPdf();
+            pdf.name = 'Subcontract CO.pdf';
+            response.writeFile(pdf, true);
+        }
+
+        function getScrIdsForPo(poId) {
+            var ids = [];
+            search.create({
+                type: 'customrecord_bc_sub_change_req',
+                filters: [
+                    ['custrecord_bc_sub_cr_related_subcontract', 'anyof', poId],
+                    'AND',
+                    ['isinactive', 'is', 'F']
+                ],
+                columns: [search.createColumn({ name: 'internalid', sort: search.Sort.ASC })]
+            }).run().each(function (r) {
+                ids.push(r.id);
+                return true;
+            });
+            return ids;
+        }
+
+        /**
+         * Subsidiary of the SCR's BlueCollar Project.
+         */
+        function getProjectSubsidiaryId(txnObj) {
+            var jobId = txnObj.getValue({fieldId: 'custrecord_bc_sub_cr_blue_collar_project'});
+            if (!jobId) return '';
+            var result = search.lookupFields({
+                type: 'customrecord_cseg_bc_project',
+                id: jobId,
+                columns: ['custrecord_bc_proj_subsidiary']
+            });
+            if (result
+                && result.custrecord_bc_proj_subsidiary
+                && result.custrecord_bc_proj_subsidiary[0]
+                && result.custrecord_bc_proj_subsidiary[0].value) {
+                return result.custrecord_bc_proj_subsidiary[0].value;
+            }
+            return '';
+        }
+
+        /**
+         * Builds the "importData" object for bc_subc_po_co_template.xml.
+         * Values are passed RAW (unescaped) - the template escapes with ?html.
+         */
+        function buildImportData(txnObj, subsidiaryId) {
+            var data = {
+                subAddr1: '', subAddr2: '', subCity: '', subState: '', subZip: '', subPhone: '',
+                projectNumber: '', projectName: '',
+                coNumber: '', coName: '', coDate: '', coDateLong: '', coStatus: '',
+                vendorName: '', vendorAddr1: '', vendorAddr2: '', vendorCity: '', vendorState: '', vendorZip: '',
+                contractNo: '',
+                poWriter: '',
+                shipToAddress: '',
+                poOriginalAmount: 0,
+                poCurrentAmount: 0,
+                lines: []
+            };
+
+            // ---- Subsidiary > Addresses > Address ----
+            try {
+                var subRec = record.load({ type: record.Type.SUBSIDIARY, id: subsidiaryId });
+                var addr = subRec.getSubrecord({ fieldId: 'mainaddress' });
+                if (addr) {
+                    data.subAddr1 = addr.getValue({ fieldId: 'addr1' }) || '';
+                    data.subAddr2 = addr.getValue({ fieldId: 'addr2' }) || '';
+                    data.subCity  = addr.getValue({ fieldId: 'city' }) || '';
+                    data.subState = addr.getValue({ fieldId: 'state' }) || '';
+                    data.subZip   = addr.getValue({ fieldId: 'zip' }) || '';
+                    data.subPhone = addr.getValue({ fieldId: 'addrphone' }) || '';
+                }
+            } catch (e) {
+                log.error('buildImportData - subsidiary', e);
+            }
+
+            // ---- BC Project > Project Number / Name, Contract / SOV ----
+            var jobId = txnObj.getValue({ fieldId: 'custrecord_bc_sub_cr_blue_collar_project' });
+            if (jobId) {
+                try {
+                    var proj = search.lookupFields({
+                        type: 'customrecord_cseg_bc_project',
+                        id: jobId,
+                        columns: ['custrecord_bc_proj_number', 'name', 'custrecord_bc_proj_contract']
+                    });
+                    data.projectNumber = proj.custrecord_bc_proj_number || '';
+                    data.projectName = proj.name || '';
+
+                    var contractId = (proj.custrecord_bc_proj_contract && proj.custrecord_bc_proj_contract[0])
+                        ? proj.custrecord_bc_proj_contract[0].value : '';
+                    if (contractId) {
+                        var so = search.lookupFields({
+                            type: search.Type.SALES_ORDER,
+                            id: contractId,
+                            columns: ['tranid']
+                        });
+                        data.contractNo = so.tranid || '';
+                    }
+                } catch (e) {
+                    log.error('buildImportData - project', e);
+                }
+            }
+
+            // ---- SCR header ----
+            data.coName = txnObj.getValue({ fieldId: 'name' }) || '';
+            data.coStatus = txnObj.getText({ fieldId: 'custrecord_bc_sub_cr_status' }) || '';
+            data.coNumber = txnObj.getValue({ fieldId: 'custrecord_subcontract_change_req_number' }) || '';
+            var changeRequestId = txnObj.getValue({ fieldId: 'custrecord_bc_sub_cr_related_change_req' });
+            if (!data.coNumber && changeRequestId) {
+                var crLookup = search.lookupFields({
+                    type: 'customrecord_bc_change_req',
+                    id: changeRequestId,
+                    columns: ['custrecord_bc_change_order_number']
+                });
+                data.coNumber = crLookup.custrecord_bc_change_order_number || '';
+            }
+
+            var rawDate = txnObj.getValue({ fieldId: 'custrecord_bc_sub_cr_date' });
+            if (rawDate) {
+                var d = new Date(rawDate);
+                data.coDate = (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear();
+                data.coDateLong = MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+            }
+
+            // ---- Vendor (name + address: street, city, state, zip only) ----
+            var vendorId = txnObj.getValue({ fieldId: 'custrecord_bc_sub_cr_vendor' });
+            if (vendorId) {
+                try {
+                    var v = search.lookupFields({
+                        type: search.Type.VENDOR,
+                        id: vendorId,
+                        columns: ['companyname', 'entityid', 'billaddress1', 'billaddress2',
+                            'billcity', 'billstate', 'billzipcode']
+                    });
+                    data.vendorName  = v.companyname || v.entityid || txnObj.getText({ fieldId: 'custrecord_bc_sub_cr_vendor' }) || '';
+                    data.vendorAddr1 = v.billaddress1 || '';
+                    data.vendorAddr2 = v.billaddress2 || '';
+                    data.vendorCity  = v.billcity || '';
+                    data.vendorState = (v.billstate && v.billstate[0]) ? (v.billstate[0].value || v.billstate[0].text) : '';
+                    data.vendorZip   = v.billzipcode || '';
+                } catch (e) {
+                    log.error('buildImportData - vendor', e);
+                }
+            }
+
+            // ---- Subcontract PO > Original Amount / Amount ----
+            var relatedPo = txnObj.getValue({ fieldId: 'custrecord_bc_sub_cr_related_subcontract' });
+            data.poOriginalAmount = Number(getOriginalSubcontractSum(txnObj.id) || 0);
+            if (relatedPo) {
+                try {
+                    var po = search.lookupFields({
+                        type: search.Type.PURCHASE_ORDER,
+                        id: relatedPo,
+                        columns: ['total', 'shipaddress']
+                    });
+                    data.poCurrentAmount = Math.abs(Number(po.total || 0));
+                    data.shipToAddress = String(po.shipaddress || '')
+                        .split(/\r?\n/)
+                        .map(function (line) { return line.trim(); })
+                        .filter(Boolean)
+                        .join('\n');
+                } catch (e) {
+                    log.error('buildImportData - PO', e);
+                }
+            }
+
+            // ---- Lines: Inc/Dec Units, Description, Proposed Changes ----
+            var lines = getSubcontractChangeReqLines(txnObj.id) || [];
+            data.lines = lines.map(function (ln) {
+                return {
+                    quantity: Number(ln.quantity || 0),
+                    description: ln.description || '',
+                    amount: Number(ln.amount || 0)
+                };
+            });
+
+            log.debug('importData', data);
+            return data;
+        }
+
+        // =====================================================================
+        // ORIGINAL TEMPLATE (unchanged) - used for every subsidiary except 40
+        // =====================================================================
         function createXmlStr(txnObj) {
 
             var jobName = '';
