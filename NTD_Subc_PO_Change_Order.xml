@@ -21,7 +21,7 @@
     lines[]           SCR lines: { quantity (Inc/Dec Units), description, amount (Proposed Changes) }
 -->
 <#assign d = importData>
-<#assign logoUrl = "https://6962009-sb2.app.netsuite.com/core/media/media.nl?id=604574&amp;c=6962009_SB2&amp;h=DDkKiZ53eOxFt_PfdQbc8rBBU-vyU8msiyhY9n4oPZNkBdKK&amp;fcts=20261001071304&amp;whence=">
+<#assign logoUrl = "https://6962009.app.netsuite.com/core/media/media.nl?id=918485&amp;c=6962009&amp;h=MtKFirO2VMWa5AGwHA8irlyWDhkBECO4lNQVON6yosFaE9g7">
 
 <#-- ===== Totals ===== -->
 <#assign thisCO = 0>
