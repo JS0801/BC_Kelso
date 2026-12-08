@@ -274,7 +274,17 @@
               <tr><td class="boxhead" colspan="3">SHIP TO</td></tr>
               <tr>
                 <td colspan="3" class="boxline">
-                  ${(record.custbody_bc_project_address.custrecord_bc_address_address)!""}
+                  <#if record.shipaddress?trim?has_content>
+                      ${record.shipaddress}
+                  <#elseif location.id = '188' || location.id = '187'>
+                    ${record.location.mainaddress_text}
+                   <#elseif location.id = '189'> 
+                    ${(record.custbody_bc_project_address.custrecord_bc_address_address)!""}
+                     <#else>
+                       North Texas Ductworks, LLC<br>
+                       2477 Merritt Dr<br>
+                       Garland TX 75041<br>
+                     </#if>
                 </td>
               </tr>
               <tr><td colspan="3" class="boxline">&nbsp;</td></tr>
