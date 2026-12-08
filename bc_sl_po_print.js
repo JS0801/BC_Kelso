@@ -413,7 +413,10 @@ define(['N/record', 'N/render', 'N/search', 'N/file', 'N/xml'], (record, render,
         v('addr2'),
         v('addr3'),
         cityLine,
-        v('addrphone')
+        v('addrphone').replace(
+  /^\+?1?(\d{3})(\d{3})(\d{4})$/,
+  '($1) $2-$3'
+)
       ].filter(Boolean);
       log.debug('Company address (subsidiary ' + subRec.id + ')', lines);
       return lines.join('\n');
