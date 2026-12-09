@@ -83,12 +83,14 @@ define(['N/query', 'N/email', 'N/runtime', 'N/url', 'N/log', 'N/search', 'N/form
                     INNER JOIN account acct ON acct.id = tl.expenseaccount
                     INNER JOIN customrecord_cseg_bc_project proj ON proj.id = tl.cseg_bc_project
                     WHERE t.posting = 'T'
-                      AND tl.cseg_bc_project IS NOT NULL
+                      AND tl.cseg_bc_project = 66594
                       AND proj.custrecord_bc_proj_subsidiary = ${subsidiaryId}
                       AND (acct.custrecord_bc_acc_avail_budget = 'T' OR acct.custrecord_bc_acc_keep_hist_report = 'T')
                       AND (LOWER(acct.fullname) LIKE '%labor%' OR LOWER(acct.description) LIKE '%labor%')
                       AND tl.netamount > 0
                 `;
+
+              // AND tl.cseg_bc_project IS NOT NULL
 
                 log.debug('Running labor projects SuiteQL');
                 const queryResults = query.runSuiteQL({ query: laborProjectsQuery }).asMappedResults();
