@@ -18,12 +18,6 @@ define(['N/record', 'N/log'], function (record, log) {
             isDynamic: false
         });
 
-        // Make your simple edit here
-        jeRec.setValue({
-            fieldId: 'memo',
-            value: 'Updated by Suitelet'
-        });
-
         var savedId = jeRec.save({
             enableSourcing: true,
             ignoreMandatoryFields: true
